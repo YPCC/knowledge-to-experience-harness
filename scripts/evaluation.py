@@ -62,3 +62,56 @@ def run_evaluation(vid_id: str, script: dict, timestamps: list, source_text: str
     }
     (out_dir / f"{vid_id}.evaluation.json").write_text(json.dumps(result, indent=2))
     return result
+
+
+def save_replay_fixture(vid_id: str, script: dict, source_excerpt: str, out_dir: Path) -> Path:
+    """Save a lightweight replay fixture for later regression comparison."""
+    fixture = {
+        "id": vid_id,
+        "script_turns": script.get("turns", []),
+        "source_excerpt": (source_excerpt or "")[:2000],
+        "saved_at": datetime.utcnow().isoformat() + "Z",
+        "purpose": "replay-style regression baseline"
+    }
+    path = out_dir / f"{vid_id}.replay.json"
+    path.write_text(json.dumps(fixture, indent=2))
+    return path
+
+
+def check_regression(vid_id: str, current_script: dict, out_dir: Path, threshold: float = 0.6) -> dict:
+    """
+    Compare current script against a previously saved replay fixture.
+    Returns pass/fail based on token overlap with the baseline.
+    """
+    fixture_path = out_dir / f"{vid_id}.replay.json"
+    if not fixture_path.exists():
+        return {"regression": False, "reason": "no baseline fixture", "overlap": None}
+
+    fixture = json.loads(fixture_path.read_text())
+    baseline_text = " ".join(t.get("text", "") for t in fixture.get("script_turns", [])).lower()
+    current_text = " ".join(t.get("text", "") for t in current_script.get("turns", [])).lower()
+
+    base_tokens = set(baseline_text.split())
+    curr_tokens = set(current_text.split())
+    if not base_tokens:
+        return {"regression": False, "reason": "empty baseline", "overlap": 1.0}
+
+    overlap = len(base_tokens & curr_tokens) / len(base_tokens)
+    passed = overlap >= threshold
+    return {
+        "regression": not passed,
+        "overlap_with_baseline": round(overlap, 3),
+        "threshold": threshold,
+        "passed": passed,
+        "fixture": str(fixture_path.name)
+    }
+
+
+def add_trace(eval_result: dict, stage_times: dict = None, provider: str = None) -> dict:
+    """Attach lightweight observability trace to an evaluation result."""
+    eval_result["trace"] = {
+        "provider": provider or "unknown",
+        "stage_times_ms": stage_times or {},
+        "traced_at": datetime.utcnow().isoformat() + "Z"
+    }
+    return eval_result
