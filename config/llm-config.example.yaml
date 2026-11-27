@@ -3,7 +3,7 @@
 # Secrets stay in environment variables / .env — never put real API keys in this file.
 
 # Which provider to use by default.
-# Supported values: gemini | grok | vertex | openai | claude
+# Supported values: gemini | grok | vertex | openai | claude | bedrock
 default_provider: grok
 
 providers:
@@ -44,6 +44,15 @@ providers:
     enabled: true
     api_key_env: ANTHROPIC_API_KEY
     model: claude-3-5-sonnet-20241022
+
+  # AWS Bedrock — uses standard AWS credentials (IAM role preferred)
+  bedrock:
+    enabled: true
+    region_env: AWS_DEFAULT_REGION
+    region: us-east-1
+    model: anthropic.claude-3-5-sonnet-20241022-v2:0
+    # Optional: profile name if using named AWS profiles
+    # profile: default
 
 # Optional: which stages of the harness prefer which provider
 # (script generation, chat, tagging, evaluation, …)
