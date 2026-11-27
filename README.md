@@ -12,14 +12,18 @@ See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 - Modular pipeline: ingestion → plan → script / voice / visuals → metadata / tags → platform
 - Cloud MCP plugin with skills discovery, memory, and Phase 3 agent loop
 - Configurable LLM providers: Google Gemini / Vertex, Grok/xAI, OpenAI, Anthropic Claude, **AWS Bedrock**
-- Phase 4 evaluation: clarity/accuracy scores, replay fixtures, regression checks, lightweight traces
+- Live LLM client wired into the agent loop (`scripts/llm_client.py`)
+- TTS provider swap when credentials are present (`scripts/tts_provider.py`)
+- Progressive multi-slide visuals + optional sandbox for code analysis
+- Phase 4 evaluation: clarity/accuracy, replay fixtures, regression, traces
 - React mini-platform + generator console
+- YouTube resumable upload with chunked progress and retries
 
 **Next**
-- Wire live LLM clients into the agent loop (replace keyword fallback)
-- Real multi-speaker TTS provider
-- Richer visuals beyond title cards
-- Optional sandboxing for code-bearing sources
+- Further visual richness (Manim / generated frames)
+- Full multi-speaker TTS casting and timing
+- Phase 5 long-running / multi-agent mode
+- Additional YouTube metadata, thumbnails, and playlist support
 
 ---
 
@@ -170,6 +174,9 @@ generated/
 | `scripts/setup_environment.py` | Cross-platform prerequisite installer |
 | `scripts/generator_server.py` | Local backend for the generator console |
 | `scripts/agent_loop.py` | Phase 3 lightweight agent loop |
+| `scripts/llm_client.py` | Live provider-agnostic LLM client |
+| `scripts/tts_provider.py` | Optional live TTS swap |
+| `scripts/sandbox.py` | Optional sandbox for code analysis |
 | `scripts/skills_manager.py` | Phase 2 on-demand skill discovery |
 | `scripts/memory_layer.py` | Phase 2 persistent memory |
 | `scripts/evaluation.py` | Clarity, accuracy, replay fixtures, traces |
@@ -246,10 +253,9 @@ See `skills/open-code-review/SKILL.md` for the full workflow.
 
 See [docs/STATUS.md](docs/STATUS.md) for the current implemented vs planned matrix.
 
-High-priority remaining items:
+Remaining items:
 
-- Wire live LLM clients into the agent loop
-- Swap the voice stage for a live TTS provider when credentials are present
-- Expand visual generation beyond title cards
-- Optional sandboxing for code-bearing sources
-- YouTube resumable upload refinements
+- Further visual richness (Manim or generated frames)
+- Full multi-speaker TTS casting and precise timing
+- Phase 5 long-running / multi-agent mode
+- Additional YouTube metadata, thumbnails, and playlist support
