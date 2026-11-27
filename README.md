@@ -4,6 +4,25 @@ Reusable pipeline that turns source material — GitHub repositories, papers, Po
 
 ---
 
+## Implementation Status
+
+See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
+
+**Implemented (as of 2026-11-27)**
+- Modular pipeline: ingestion → plan → script / voice / visuals → metadata / tags → platform
+- Cloud MCP plugin with skills discovery, memory, and Phase 3 agent loop
+- Configurable LLM providers: Google Gemini / Vertex, Grok/xAI, OpenAI, Anthropic Claude, **AWS Bedrock**
+- Phase 4 evaluation: clarity/accuracy scores, replay fixtures, regression checks, lightweight traces
+- React mini-platform + generator console
+
+**Next**
+- Wire live LLM clients into the agent loop (replace keyword fallback)
+- Real multi-speaker TTS provider
+- Richer visuals beyond title cards
+- Optional sandboxing for code-bearing sources
+
+---
+
 ## Quick Start
 
 ```bash
@@ -90,6 +109,7 @@ Supported providers (see [docs/llm-configuration.md](docs/llm-configuration.md) 
 - **Vertex AI** — Application Default Credentials (ADC)
 - **OpenAI / ChatGPT API** — API key (`OPENAI_API_KEY`)
 - **Anthropic Claude API** — API key (`ANTHROPIC_API_KEY`)
+- **AWS Bedrock** — IAM / credential chain (`AWS_DEFAULT_REGION`, `BEDROCK_MODEL_ID`)
 
 The generator console lets you test keys and shows clear error messages if a provider is not configured correctly.
 
@@ -149,10 +169,15 @@ generated/
 |------|---------|
 | `scripts/setup_environment.py` | Cross-platform prerequisite installer |
 | `scripts/generator_server.py` | Local backend for the generator console |
+| `scripts/agent_loop.py` | Phase 3 lightweight agent loop |
+| `scripts/skills_manager.py` | Phase 2 on-demand skill discovery |
+| `scripts/memory_layer.py` | Phase 2 persistent memory |
+| `scripts/evaluation.py` | Clarity, accuracy, replay fixtures, traces |
 | `generator-ui/` | McKinsey-style web UI (served by the backend) |
 | `platform/` | React consumption experience |
-| `cloud-plugin/` | Cloud-ready MCP plugin (executive + technical videos by default) |
-| `docs/` | Skills, ingestion notes, evaluation framework, source plans |
+| `cloud-plugin/` | Cloud-ready MCP plugin |
+| `docs/` | Skills, status, evaluation framework, source plans |
+| `docs/STATUS.md` | Implemented vs next matrix |
 | `docs/skills/` | Reusable skill documents (voice, visual-style, tagging) |
 | `skills/open-code-review/` | Code-review skill for any Git repository |
 | `videos/` | Example generated videos |
@@ -190,7 +215,7 @@ Guide: [docs/semrep-multisource-guide.md](docs/semrep-multisource-guide.md)
 - Keep outputs grounded, traceable, and free of invented sensitive data
 - Modular stages that can be run or re-run independently
 - Searchable mini-YouTube-style browser with grounded chat
-- Integrable with Grok, Gemini, Vertex AI, OpenAI/ChatGPT, or Claude
+- Integrable with Grok, Gemini, Vertex AI, OpenAI/ChatGPT, Claude, or AWS Bedrock
 
 ---
 
@@ -219,17 +244,12 @@ See `skills/open-code-review/SKILL.md` for the full workflow.
 
 ## Next Steps
 
-Implemented in this update:
+See [docs/STATUS.md](docs/STATUS.md) for the current implemented vs planned matrix.
 
-- Multi-speaker voice and visual stages wired into the generator backend (`scripts/generation_stages.py`)
-- Automated evaluation of clarity and technical accuracy (`scripts/evaluation.py`), results stored in metadata
-- Consumption platform loads from `generated/` when the backend is running (falls back to static `videos.json`)
-- YouTube publish path with config-based credentials (`scripts/youtube_publish.py`, `config/youtube.example.json`, `docs/youtube-config.md`)
-- Full LLM backend support (Gemini Cloud API key, Grok, Vertex AI ADC, OpenAI/ChatGPT, Claude) with configuration testing and clear error messages in the generator UI
-- **Cloud Plugin**: MCP server + Dockerfile in `cloud-plugin/` that accepts any source + instruction and defaults to executive + technical videos
+High-priority remaining items:
 
-Remaining:
-
+- Wire live LLM clients into the agent loop
 - Swap the voice stage for a live TTS provider when credentials are present
 - Expand visual generation beyond title cards
+- Optional sandboxing for code-bearing sources
 - YouTube resumable upload refinements
