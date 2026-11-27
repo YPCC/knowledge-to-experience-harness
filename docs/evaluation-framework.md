@@ -25,3 +25,14 @@ Lightweight checks for every generated video before it is considered “trusted.
 4. Flag videos that fail for regeneration.
 
 This framework is modular and can be extended with automated scoring or SME review workflows.
+
+## Replay-Style Regression (Phase 4)
+
+- `save_replay_fixture(vid_id, script, source_excerpt, out_dir)` writes `{vid_id}.replay.json`.
+- `check_regression(vid_id, current_script, out_dir)` compares a new run against the saved baseline (token overlap).
+- Useful for catching silent drift when stages or prompts change.
+
+## Observability Trace
+
+- `add_trace(eval_result, stage_times, provider)` attaches a lightweight trace block (provider + stage timings).
+- Results continue to be written to `{vid_id}.evaluation.json` and can be stored in metadata.
