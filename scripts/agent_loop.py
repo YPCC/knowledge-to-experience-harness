@@ -16,7 +16,6 @@ from typing import Dict, Any, List, Optional
 import json
 import os
 
-# Reuse existing stages
 try:
     from generation_stages import run_stages
     from evaluation import run_evaluation
@@ -33,16 +32,12 @@ except ImportError:
 
 
 def _resolve_provider() -> Dict[str, Any]:
-    """Resolve which LLM provider to use from env / config. Returns info dict (no secrets)."""
     preferred = os.environ.get("K2E_LLM_PROVIDER", "").lower()
     candidates = []
-
     if preferred:
         candidates.append(preferred)
     candidates.extend(["grok", "gemini", "vertex", "openai", "claude", "bedrock"])
-
     info = {"provider": "none", "model": None, "reason": "no credentials found"}
-
     for p in candidates:
         if p == "grok" and os.environ.get("XAI_API_KEY"):
             info = {"provider": "grok", "model": os.environ.get("XAI_MODEL", "grok-4"), "reason": "XAI_API_KEY present"}
@@ -62,12 +57,35 @@ def _resolve_provider() -> Dict[str, Any]:
         if p == "bedrock" and (os.environ.get("AWS_DEFAULT_REGION") or os.environ.get("AWS_REGION")):
             info = {"provider": "bedrock", "model": os.environ.get("BEDROCK_MODEL_ID", "anthropic.claude-3-5-sonnet-20241022-v2:0"), "reason": "AWS region set (credentials via IAM/chain)"}
             break
-
     return info
 
 
 def _llm_decide_videos(source_text: str, instruction: Optional[str], provider_info: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
-    """Optional LLM call to decide which videos to produce. Stub returns None so caller falls back."""
+    try:
+        from llm_client import call_llm
+    except ImportError:
+        return None
+    prompt = (
+        "You are planning short educational videos. "
+        "Given the source excerpt and user instruction, return a JSON array of 1-3 video objects. "
+        "Each object must have: id, title, type (overview|technical|dialogue|walkthrough), duration, outline. "
+        "Reply with ONLY valid JSON.\n\n"
+        f"Instruction: {instruction or 'executive and technical'}\n\n"
+        f"Source excerpt:\n{(source_text or '')[:1500]}"
+    )
+    raw = call_llm(prompt, provider_info, max_tokens=600)
+    if not raw:
+        return None
+    try:
+        start = raw.find("[")
+        end = raw.rfind("]") + 1
+        if start >= 0 and end > start:
+            raw = raw[start:end]
+        data = json.loads(raw)
+        if isinstance(data, list) and data:
+            return data
+    except Exception:
+        pass
     return None
 
 
@@ -78,43 +96,34 @@ def run_agent_loop(
     output_dir: Optional[Path] = None,
     max_steps: int = 4,
 ) -> Dict[str, Any]:
-    """Lightweight agent loop."""
     if run_stages is None:
         return {"error": "generation stages not available"}
-
     out = Path(output_dir or os.environ.get("K2E_OUTPUT_DIR", "/tmp/k2e-generated"))
     out.mkdir(parents=True, exist_ok=True)
-
     provider_info = _resolve_provider()
     trace = [{"step": "resolve_provider", "info": provider_info}]
-
     skill_context = []
     if HAS_SKILLS and instruction:
         skill_context = get_relevant_skills(instruction, limit=2)
         trace.append({"step": "skills", "relevant": [s["name"] for s in skill_context]})
-
     prefs = get_preferences() if HAS_SKILLS else {}
     if prefs:
         trace.append({"step": "memory_prefs", "keys": list(prefs.keys())})
-
     decided = _llm_decide_videos(source_text, instruction, provider_info)
     if decided is None:
         decided = _keyword_select(instruction)
         trace.append({"step": "decide", "method": "keyword_fallback", "count": len(decided)})
     else:
         trace.append({"step": "decide", "method": f"llm:{provider_info['provider']}", "count": len(decided)})
-
     results = []
     for i, item in enumerate(decided[:max_steps]):
         stage_result = run_stages(item, source_text, out)
         vid_id = stage_result["id"]
         script = stage_result["script"]
         voice = stage_result["voice"]
-
         eval_result = {}
         if run_evaluation:
             eval_result = run_evaluation(vid_id, script, voice.get("turns", []), source_text, out)
-
         meta = {
             "id": vid_id,
             "title": item.get("title"),
@@ -124,30 +133,22 @@ def run_agent_loop(
         }
         results.append(meta)
         trace.append({"step": f"generate_{i}", "id": vid_id, "type": item.get("type")})
-
         if HAS_SKILLS:
-            append_memory(
-                f"Generated {vid_id} ({item.get('type')}) from source via agent loop",
-                category="generation",
-            )
-
+            append_memory(f"Generated {vid_id} ({item.get('type')}) from source via agent loop", category="generation")
     return {
         "ok": True,
         "provider": provider_info,
         "trace": trace,
         "videos": results,
         "output_dir": str(out),
-        "note": "Agent loop completed. LLM decision is stubbed; falls back to keyword selection until a provider client is wired.",
+        "note": "Agent loop completed. Live LLM used when available; otherwise keyword fallback.",
     }
 
 
 def _keyword_select(instruction: Optional[str]) -> List[Dict[str, Any]]:
-    """Minimal keyword fallback matching the cloud-plugin defaults."""
     default = [
-        {"id": "executive", "title": "Executive Overview", "type": "overview",
-         "duration": "45–60s", "outline": "Business value and high-level outcomes."},
-        {"id": "technical", "title": "Technical Deep Dive", "type": "technical",
-         "duration": "50–70s", "outline": "Architecture and integration points."},
+        {"id": "executive", "title": "Executive Overview", "type": "overview", "duration": "45–60s", "outline": "Business value and high-level outcomes."},
+        {"id": "technical", "title": "Technical Deep Dive", "type": "technical", "duration": "50–70s", "outline": "Architecture and integration points."},
     ]
     if not instruction:
         return default
@@ -158,8 +159,7 @@ def _keyword_select(instruction: Optional[str]) -> List[Dict[str, Any]]:
     if any(k in instr for k in ["technical", "architecture", "deep"]):
         selected.append(default[1])
     if "dialogue" in instr:
-        selected.append({"id": "dialogue", "title": "Concept Dialogue", "type": "dialogue",
-                         "duration": "55–75s", "outline": "Multi-speaker exploration."})
+        selected.append({"id": "dialogue", "title": "Concept Dialogue", "type": "dialogue", "duration": "55–75s", "outline": "Multi-speaker exploration."})
     return selected or default
 
 
