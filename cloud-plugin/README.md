@@ -60,6 +60,12 @@ docker run -p 8000:8000 -v $(pwd)/generated:/data/generated k2e-cloud-plugin
 |------|-------------|
 | `generate_videos` | Main entry point. `source` + optional `instruction`. |
 | `list_default_video_types` | Shows the default executive + technical set and available keywords. |
+| `list_skills` | OpenHarness-style discovery of all skills in docs/skills and skills/. |
+| `get_skill` | Load full content of a skill by name (voice, visual-style, tagging, …). |
+| `relevant_skills` | Keyword-ranked skills for a query. |
+| `memory_append` | Append a persistent note to MEMORY.md. |
+| `memory_get` | Retrieve recent memory notes. |
+| `memory_set_preference` / `memory_get_preferences` | Store and read named preferences. |
 
 ## Configuration
 
@@ -70,3 +76,13 @@ docker run -p 8000:8000 -v $(pwd)/generated:/data/generated k2e-cloud-plugin
 ## Notes
 
 This plugin reuses the modular stages already present in `scripts/generation_stages.py` and `scripts/evaluation.py`. It is designed to be dropped into any MCP-compatible agent environment or deployed as a cloud service.
+
+## Skills & Memory (Phase 2)
+
+The plugin now includes OpenHarness-style on-demand skill discovery and a lightweight persistent memory layer.
+
+- Skills live in `docs/skills/*.md` and `skills/**/SKILL.md`. No format change required for existing documents.
+- Memory is written to `memory/MEMORY.md` (and a JSON log). Optional and fully additive.
+- Use the new tools from any MCP client to inspect skills or record preferences before generating videos.
+
+Example: “List skills, load the voice skill, then generate an executive video from <source> while noting the preferred technical voice in memory.”

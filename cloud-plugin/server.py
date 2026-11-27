@@ -20,6 +20,16 @@ from pathlib import Path
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 
+# Skill discovery & memory (OpenHarness-style)
+try:
+    from skills_manager import discover_skills, load_skill, get_relevant_skills
+    from memory_layer import append_memory, get_memory, set_preference, get_preferences
+    HAS_SKILLS_MEMORY = True
+except ImportError:
+    HAS_SKILLS_MEMORY = False
+    discover_skills = load_skill = get_relevant_skills = None
+    append_memory = get_memory = set_preference = get_preferences = None
+
 # Ensure we can import from the repo's scripts/
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -191,6 +201,66 @@ def list_default_video_types() -> Dict[str, Any]:
         "default": DEFAULT_VIDEOS,
         "available_keywords": ["executive", "business", "technical", "architecture", "dialogue", "how it works", "walkthrough"]
     }
+
+
+@mcp.tool
+def list_skills() -> Dict[str, Any]:
+    """List all discovered skills (docs/skills and skills/). OpenHarness-style on-demand discovery."""
+    if not HAS_SKILLS_MEMORY:
+        return {"error": "skills_manager not available"}
+    return {"skills": discover_skills()}
+
+
+@mcp.tool
+def get_skill(name: str) -> Dict[str, Any]:
+    """Load a full skill document by name (e.g. 'voice', 'visual-style', 'tagging')."""
+    if not HAS_SKILLS_MEMORY:
+        return {"error": "skills_manager not available"}
+    skill = load_skill(name)
+    if not skill:
+        return {"error": f"Skill '{name}' not found", "available": [s["name"] for s in discover_skills()]}
+    return skill
+
+
+@mcp.tool
+def relevant_skills(query: str, limit: int = 3) -> Dict[str, Any]:
+    """Return skills most relevant to a natural-language query (keyword match)."""
+    if not HAS_SKILLS_MEMORY:
+        return {"error": "skills_manager not available"}
+    return {"query": query, "skills": get_relevant_skills(query, limit)}
+
+
+@mcp.tool
+def memory_append(note: str, category: str = "general") -> Dict[str, Any]:
+    """Append a persistent note to the harness memory (MEMORY.md)."""
+    if not HAS_SKILLS_MEMORY:
+        return {"error": "memory_layer not available"}
+    return append_memory(note, category)
+
+
+@mcp.tool
+def memory_get(limit: int = 20) -> Dict[str, Any]:
+    """Retrieve recent memory notes."""
+    if not HAS_SKILLS_MEMORY:
+        return {"error": "memory_layer not available"}
+    return get_memory(limit)
+
+
+@mcp.tool
+def memory_set_preference(key: str, value: str) -> Dict[str, Any]:
+    """Store a named preference (e.g. preferred_voice, visual_palette)."""
+    if not HAS_SKILLS_MEMORY:
+        return {"error": "memory_layer not available"}
+    return set_preference(key, value)
+
+
+@mcp.tool
+def memory_get_preferences() -> Dict[str, Any]:
+    """Return all stored preferences."""
+    if not HAS_SKILLS_MEMORY:
+        return {"error": "memory_layer not available"}
+    return get_preferences()
+
 
 if __name__ == "__main__":
     # Default: stdio transport for local MCP clients (Claude Desktop, Cursor, etc.)
