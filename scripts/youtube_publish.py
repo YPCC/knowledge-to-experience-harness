@@ -3,16 +3,12 @@
 YouTube publish path.
 
 Credentials are read from environment or a local config file (never committed).
-Supports:
-  - YOUTUBE_CLIENT_SECRETS path
-  - YOUTUBE_TOKEN path
-  - Optional privacy status (private by default)
-
-Does not upload unless explicitly invoked and credentials are present.
+Supports resumable uploads with chunked progress and simple retries.
 """
 
 import os
 import json
+import time
 from pathlib import Path
 from datetime import datetime
 
@@ -40,7 +36,6 @@ def is_configured() -> bool:
     return Path(cfg["client_secrets"]).exists() or Path(cfg["token_file"]).exists()
 
 def publish_video(video_path: Path, title: str, description: str, tags: list | None = None) -> dict:
-    """Attempt to publish. Returns status dict. Requires google-api-python-client and valid OAuth."""
     cfg = load_config()
     if not Path(video_path).exists():
         return {"ok": False, "error": "video file not found"}
@@ -89,15 +84,29 @@ def publish_video(video_path: Path, title: str, description: str, tags: list | N
         },
         "status": {"privacyStatus": cfg["privacy"]}
     }
-    media = MediaFileUpload(str(video_path), chunksize=-1, resumable=True)
+    chunksize = 1024 * 1024
+    media = MediaFileUpload(str(video_path), chunksize=chunksize, resumable=True)
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
-    response = request.execute()
+    response = None
+    retries = 0
+    while response is None and retries < 5:
+        try:
+            status, response = request.next_chunk()
+            if status:
+                print(f"Upload progress: {int(status.progress() * 100)}%")
+        except Exception as e:
+            retries += 1
+            if retries >= 5:
+                return {"ok": False, "error": f"resumable upload failed: {e}", "retries": retries}
+            time.sleep(2 ** retries)
     return {
         "ok": True,
-        "video_id": response.get("id"),
-        "url": f"https://youtu.be/{response.get('id')}",
+        "video_id": response.get("id") if response else None,
+        "url": f"https://youtu.be/{response.get('id')}" if response else None,
         "privacy": cfg["privacy"],
-        "published_at": datetime.utcnow().isoformat() + "Z"
+        "published_at": datetime.utcnow().isoformat() + "Z",
+        "resumable": True,
+        "chunksize": chunksize
     }
 
 def status() -> dict:
