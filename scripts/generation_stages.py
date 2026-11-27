@@ -2,13 +2,9 @@
 """
 Multi-speaker voice and visual generation stages for the generator backend.
 
-These functions produce real intermediate artifacts (script, multi-speaker dialogue turns,
-timestamped narration metadata, and a short visual assembly) that the generator_server
-calls during /api/generate.
-
 Voice generation is pluggable: if a TTS provider is configured it can be swapped in;
-otherwise the stage writes structured multi-speaker turn files that downstream tools
-or the Voice skill can consume.
+otherwise the stage writes structured multi-speaker turn files.
+Visuals now produce a short progressive multi-slide sequence.
 """
 
 from pathlib import Path
@@ -18,7 +14,6 @@ import shutil
 import subprocess
 
 def generate_script(item: dict, source_text: str = "") -> dict:
-    """Produce a short script with optional multi-speaker turns."""
     title = item.get("title", "Video")
     vtype = item.get("type", "overview")
     outline = item.get("outline", "")
@@ -47,8 +42,17 @@ def generate_script(item: dict, source_text: str = "") -> dict:
     }
 
 def generate_voice_metadata(script: dict, out_dir: Path, vid_id: str) -> dict:
-    """Write multi-speaker voice metadata and a placeholder narration file."""
+    """Write multi-speaker voice metadata. Attempts live TTS when credentials exist."""
     turns = script.get("turns", [])
+    try:
+        from tts_provider import synthesize_turns
+        audio_path = out_dir / f"{vid_id}.mp3"
+        tts_meta = synthesize_turns(turns, audio_path)
+        if tts_meta:
+            script["_tts"] = tts_meta
+    except Exception:
+        pass
+
     timestamps = []
     t = 0.0
     for i, turn in enumerate(turns):
@@ -65,7 +69,7 @@ def generate_voice_metadata(script: dict, out_dir: Path, vid_id: str) -> dict:
         "speakers": list({t["speaker"] for t in turns}),
         "turns": timestamps,
         "duration_estimate_s": round(t, 1),
-        "provider": "harness-voice-stage",
+        "provider": script.get("_tts", {}).get("provider", "harness-voice-stage"),
         "generated_at": datetime.utcnow().isoformat() + "Z"
     }
     (out_dir / f"{vid_id}.voice.json").write_text(json.dumps(meta, indent=2))
@@ -73,28 +77,50 @@ def generate_voice_metadata(script: dict, out_dir: Path, vid_id: str) -> dict:
     return meta
 
 def assemble_visual(item: dict, voice_meta: dict, out_dir: Path, vid_id: str):
-    """Assemble a short video using ffmpeg (title card)."""
-    title = item.get("title", vid_id)[:40]
+    """Assemble a short multi-slide progressive video using ffmpeg."""
+    title = (item.get("title") or vid_id)[:48]
+    outline = (item.get("outline") or "Key ideas from the source")[:80]
     video_path = out_dir / f"{vid_id}.mp4"
     if video_path.exists():
         return video_path
     if not shutil.which("ffmpeg"):
         return None
     try:
-        cmd = [
-            "ffmpeg", "-y",
-            "-f", "lavfi", "-i", "color=c=0x051c2c:s=1280x720:d=4",
-            "-vf", f"drawtext=text='{title}':fontcolor=white:fontsize=32:x=(w-text_w)/2:y=(h-text_h)/2",
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-t", "4",
-            str(video_path)
+        slides = [
+            f"drawtext=text='{title}':fontcolor=white:fontsize=36:x=(w-text_w)/2:y=(h-text_h)/2",
+            f"drawtext=text='{outline}':fontcolor=0x88c0d0:fontsize=24:x=(w-text_w)/2:y=(h-text_h)/2",
+            f"drawtext=text='Knowledge-to-Experience':fontcolor=0x5e81ac:fontsize=28:x=(w-text_w)/2:y=(h-text_h)/2",
         ]
-        subprocess.run(cmd, capture_output=True, timeout=20)
+        tmp = out_dir / f"{vid_id}_tmp"
+        tmp.mkdir(exist_ok=True)
+        parts = []
+        for i, vf in enumerate(slides):
+            part = tmp / f"part{i}.mp4"
+            cmd = [
+                "ffmpeg", "-y",
+                "-f", "lavfi", "-i", "color=c=0x051c2c:s=1280x720:d=3",
+                "-vf", vf,
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-t", "3",
+                str(part)
+            ]
+            subprocess.run(cmd, capture_output=True, timeout=15)
+            if part.exists():
+                parts.append(part)
+        if not parts:
+            return None
+        list_file = tmp / "list.txt"
+        list_file.write_text("\n".join(f"file '{p}'" for p in parts))
+        cmd = [
+            "ffmpeg", "-y", "-f", "concat", "-safe", "0",
+            "-i", str(list_file),
+            "-c", "copy", str(video_path)
+        ]
+        subprocess.run(cmd, capture_output=True, timeout=15)
         return video_path if video_path.exists() else None
     except Exception:
         return None
 
 def run_stages(item: dict, source_text: str, out_dir: Path) -> dict:
-    """Execute the voice + visual stages and return combined metadata."""
     vid_id = item.get("id") or item.get("title", "video").lower().replace(" ", "_")[:32]
     script = generate_script(item, source_text)
     (out_dir / f"{vid_id}.script.json").write_text(json.dumps(script, indent=2))
