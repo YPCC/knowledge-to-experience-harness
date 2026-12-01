@@ -8,13 +8,13 @@ C4 model diagrams for the Knowledge-to-Experience Harness.
 
 ### System Context (Executive View)
 
-![C4 System Context — Executive View](docs/images/c4-system-context.jpg)
+![C4 System Context — Executive View](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/docs/images/c4-system-context.jpg)
 
 *Turns source material (repos, papers, docs, slides, PDFs) into short educational videos, metadata, and a grounded consumption experience. All external arrows point inward; output is short educational videos.*
 
 ### Container View
 
-![C4 Container — Executive View](docs/images/c4-container.jpg)
+![C4 Container — Executive View](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/docs/images/c4-container.jpg)
 
 *Key application containers and external dependencies supporting knowledge ingestion, generation, metadata, and consumption.*
 
