@@ -10,7 +10,7 @@ C4 model diagrams for the Knowledge-to-Experience Harness.
 
 ![C4 System Context — Executive View](docs/images/c4-system-context.jpg)
 
-*Turns source material (repos, papers, docs, slides, PDFs) into short educational videos, metadata, and a grounded consumption experience.*
+*Turns source material (repos, papers, docs, slides, PDFs) into short educational videos, metadata, and a grounded consumption experience. All external arrows point inward; output is short educational videos.*
 
 ### Container View
 
@@ -289,3 +289,4 @@ Remaining items:
 - Full multi-speaker TTS casting and precise timing
 - Phase 5 long-running / multi-agent mode
 - Additional YouTube metadata, thumbnails, and playlist support
+
