@@ -2,6 +2,22 @@
 
 Reusable pipeline that turns source material — GitHub repositories, papers, PowerPoint, PDFs, or document sets — into short educational/demo videos, transcripts, metadata, and an interactive consumption experience with grounded chat.
 
+## Architecture
+
+C4 model diagrams for the Knowledge-to-Experience Harness.
+
+### System Context (Executive View)
+
+![C4 System Context — Executive View](docs/images/c4-system-context.jpg)
+
+*Turns source material (repos, papers, docs, slides, PDFs) into short educational videos, metadata, and a grounded consumption experience.*
+
+### Container View
+
+![C4 Container — Executive View](docs/images/c4-container.jpg)
+
+*Key application containers and external dependencies supporting knowledge ingestion, generation, metadata, and consumption.*
+
 ---
 
 ## Implementation Status
@@ -197,16 +213,30 @@ generated/
 ## Example Videos
 
 ### Harness Overview
-What is the Knowledge-to-Experience Harness? (~63 s)  
-[View](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/k2e_harness_overview_v1.mp4)
+What is the Knowledge-to-Experience Harness? (~63 s)
+
+[![Harness Overview](docs/images/thumbs/k2e_harness_overview_v1_thumb.jpg)](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/k2e_harness_overview_v1.mp4)
+
+[View video](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/k2e_harness_overview_v1.mp4)
 
 ### CMS Policy-as-Code Series
 Generated from [cms-policy-as-code](https://github.com/YPCC/cms-policy-as-code):
 
-- Overview (~59 s) — [view](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_overview_v1.mp4)
-- Business (~47 s) — [view](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_business_v1.mp4)
-- Architecture (~53 s) — [view](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_architecture_v1.mp4)
-- How it works (~42 s) — [view](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_howitworks_v1.mp4)
+**Overview** (~59 s)
+
+[![CMS Overview](docs/images/thumbs/cms_policy_overview_v1_thumb.jpg)](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_overview_v1.mp4)
+
+**Business** (~47 s)
+
+[![CMS Business](docs/images/thumbs/cms_policy_business_v1_thumb.jpg)](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_business_v1.mp4)
+
+**Architecture** (~53 s)
+
+[![CMS Architecture](docs/images/thumbs/cms_policy_architecture_v1_thumb.jpg)](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_architecture_v1.mp4)
+
+**How it works** (~42 s)
+
+[![CMS How it works](docs/images/thumbs/cms_policy_howitworks_v1_thumb.jpg)](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/cms_policy_howitworks_v1.mp4)
 
 Candidate plan: `docs/sources/cms-policy-as-code-plan.md`
 
