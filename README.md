@@ -223,6 +223,11 @@ What is the Knowledge-to-Experience Harness? (~63 s)
 
 [View video](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/k2e_harness_overview_v1.mp4)
 
+#### Cinematic Experiment
+Short cinematic product-style promo (~12 s) exploring a higher-production visual treatment of the same concept.
+
+[View cinematic version](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/videos/k2e_harness_overview_cinematic_v1.mp4)
+
 ### CMS Policy-as-Code Series
 Generated from [cms-policy-as-code](https://github.com/YPCC/cms-policy-as-code):
 

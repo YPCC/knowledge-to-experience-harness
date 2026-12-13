@@ -1,0 +1,16 @@
+{
+  "video_id": "k2e_harness_overview_cinematic_v1",
+  "title": "Knowledge-to-Experience Harness — Cinematic Overview",
+  "type": "cinematic-promo",
+  "duration_seconds": 12,
+  "description": "Experimental cinematic product-style promo of the Knowledge-to-Experience Harness. Generated as a visual experiment to explore higher-production treatment of the educational overview.",
+  "source": "videos/k2e_harness_overview_v1.mp4",
+  "style": "cinematic / motion-design",
+  "provenance": {
+    "experiment": "video-shotcraft inspired cinematic conversion",
+    "generated_with": "Grok Imagine create_video",
+    "date": "2026-12-13",
+    "notes": "First experiment converting the harness overview concept into a short cinematic promo. Future iterations can use full Remotion shotcraft pipeline."
+  },
+  "tags": ["harness", "overview", "cinematic", "experiment", "promo"]
+}
