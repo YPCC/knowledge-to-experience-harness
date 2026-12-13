@@ -24,7 +24,7 @@ C4 model diagrams for the Knowledge-to-Experience Harness.
 
 See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 
-**Implemented (as of 2026-11-27)**
+**Implemented (as of 2026-12-13)**
 - Modular pipeline: ingestion → plan → script / voice / visuals → metadata / tags → platform
 - Cloud MCP plugin with skills discovery, memory, and Phase 3 agent loop
 - Configurable LLM providers: Google Gemini / Vertex, Grok/xAI, OpenAI, Anthropic Claude, **AWS Bedrock**
@@ -34,12 +34,14 @@ See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 - Phase 4 evaluation: clarity/accuracy, replay fixtures, regression, traces
 - React mini-platform + generator console
 - YouTube resumable upload with chunked progress and retries
+- **Optional visual skills**: `video-shotcraft` (cinematic Remotion) and `open-capture` (interactive screen/click capture)
 
 **Next**
 - Further visual richness (Manim / generated frames)
 - Full multi-speaker TTS casting and timing
 - Phase 5 long-running / multi-agent mode
 - Additional YouTube metadata, thumbnails, and playlist support
+- Experiment: convert existing educational videos into cinematic treatments
 
 ---
 
@@ -203,6 +205,8 @@ generated/
 | `docs/STATUS.md` | Implemented vs next matrix |
 | `docs/skills/` | Reusable skill documents (voice, visual-style, tagging) |
 | `skills/open-code-review/` | Code-review skill for any Git repository |
+| `skills/video-shotcraft/` | Optional cinematic Remotion product-video skill |
+| `skills/open-capture/` | Optional interactive screen/click capture skill |
 | `videos/` | Example generated videos |
 | `generated/` | Output plans, metadata, transcripts, videos, feedback |
 | `uploads/` | Temporary storage for uploaded source files |
@@ -270,6 +274,32 @@ See `skills/open-code-review/SKILL.md` for the full workflow.
 
 ---
 
+## Optional Visual Skills
+
+Two optional, instruction-triggered visual backends are available as discoverable skills. They do not replace the default progressive multi-slide path; they extend it when the user instruction or source calls for higher production value or real interaction footage.
+
+### video-shotcraft (cinematic product videos)
+
+Located at `skills/video-shotcraft/`. Adapter for [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft).
+
+- Captures real pages (Puppeteer), selects from a large library of Remotion shot recipe cards, animates, beat-syncs audio, and delivers an editable Remotion project + MP4.
+- Trigger phrases: "cinematic", "product promo", "launch film", "shotcraft", specific shot names, or "use Ink Press template".
+- Strongest for sources with a live web UI or docs site.
+
+### open-capture (interactive screen & click capture)
+
+Located at `skills/open-capture/`. Adapter for the open-capture plugin in [Shubhamsaboo/awesome-llm-apps](https://github.com/Shubhamsaboo/awesome-llm-apps/tree/main/plugins/open-capture).
+
+- Records browser (Playwright CDP) or desktop interactions with synchronized pointer/keyboard timing.
+- Edits into polished demos with zooms, synthetic cursors, speedups, captions, and privacy redactions via declarative Screenplay JSON.
+- Trigger phrases: "walkthrough", "record clicks", "interactive demo", "click-through", "show the UI flow".
+
+Both skills are discovered automatically by `scripts/skills_manager.py`. The agent loop / MCP plugin can route based on the user's instruction. Outputs (MP4 + provenance) still land in `generated/` and feed the consumption platform.
+
+See the individual `SKILL.md` files for prerequisites, integration steps, and usage patterns.
+
+---
+
 ## Operating Principles
 
 - Prefer synthetic or publicly available source material
@@ -289,4 +319,4 @@ Remaining items:
 - Full multi-speaker TTS casting and precise timing
 - Phase 5 long-running / multi-agent mode
 - Additional YouTube metadata, thumbnails, and playlist support
-
+- Experiment converting an existing educational video (e.g. harness overview or CMS how-it-works) into a cinematic treatment using the new optional skills

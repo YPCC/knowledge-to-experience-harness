@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-11-27 (high-priority items)
+Last updated: 2026-12-13 (optional visual skills)
 
 This file tracks what is implemented in the Knowledge-to-Experience Harness versus what is planned or next.
 
@@ -25,6 +25,7 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | Sandboxing | Done | `scripts/sandbox.py` (local timeout or optional Docker) |
 | YouTube publish path | Partial | Chunked resumable upload with retries |
 | CodeGraph indexing | Recommended | Local `codegraph init` for agent token savings |
+| Optional visual skills | Done | `skills/video-shotcraft/` (cinematic Remotion) and `skills/open-capture/` (interactive screen/click capture); instruction-triggered |
 
 ## Next / Planned
 
@@ -35,6 +36,7 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | Phase 5 long-running / multi-agent | Later | ohmo-style mode for ongoing series |
 | YouTube publish refinements | Later | Additional metadata, thumbnails, playlist support |
 | Automated SME / human review gate | Later | Optional high-stakes workflow |
+| Cinematic conversion experiment | Later | Test converting an existing educational MP4 (e.g. harness overview) into a cinematic treatment using video-shotcraft |
 
 ## How to contribute a stage
 
