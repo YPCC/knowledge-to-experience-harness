@@ -203,6 +203,7 @@ generated/
 | `cloud-plugin/` | Cloud-ready MCP plugin |
 | `docs/` | Skills, status, evaluation framework, source plans |
 | `docs/STATUS.md` | Implemented vs next matrix |
+| `docs/optional-visual-tools.md` | Installation guide for optional upstream visual tools |
 | `docs/skills/` | Reusable skill documents (voice, visual-style, tagging) |
 | `skills/open-code-review/` | Code-review skill for any Git repository |
 | `skills/video-shotcraft/` | Optional cinematic Remotion product-video skill |
@@ -282,6 +283,8 @@ See `skills/open-code-review/SKILL.md` for the full workflow.
 ## Optional Visual Skills
 
 Two optional, instruction-triggered visual backends are available as discoverable skills. They do not replace the default progressive multi-slide path; they extend it when the user instruction or source calls for higher production value or real interaction footage.
+
+**Installation guide**: [docs/optional-visual-tools.md](docs/optional-visual-tools.md) — step-by-step install for the upstream tools (Node.js, skills CLI / clone, MCP setup, verification).
 
 ### video-shotcraft (cinematic product videos)
 
