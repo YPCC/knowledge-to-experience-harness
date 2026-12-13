@@ -6,6 +6,9 @@ Turns any source (GitHub URL, paper URL, document text, or file) into short educ
 By default generates Executive (business overview) and Technical (architecture) videos.
 Video types can be overridden via the instruction/prompt.
 
+Optional visual backends (video-shotcraft, open-capture) are discovered via skills and
+recommended when the instruction requests cinematic or interactive treatment.
+
 Run as MCP server (stdio or HTTP):
   python cloud-plugin/server.py
 
@@ -60,7 +63,11 @@ mcp = FastMCP(
     instructions=(
         "Generate short educational/demo videos (executive + technical by default) "
         "from any source: GitHub repository, paper, document, or raw text. "
-        "Provide a source URL or text and an optional instruction describing desired video types."
+        "Provide a source URL or text and an optional instruction describing desired video types. "
+        "Optional visual skills (video-shotcraft for cinematic Remotion promos, open-capture for "
+        "interactive screen/click demos) are available; use relevant_skills or get_skill when the "
+        "instruction requests cinematic, product promo, walkthrough, or click-through treatment. "
+        "See docs/optional-visual-tools.md for installation of the upstream tools."
     ),
 )
 
@@ -80,6 +87,29 @@ DEFAULT_VIDEOS = [
         "outline": "System structure, core components, data flow, architecture, and integration points."
     },
 ]
+
+OPTIONAL_VISUAL_KEYWORDS = {
+    "video-shotcraft": [
+        "cinematic", "product promo", "launch film", "shotcraft", "promo video",
+        "ink press", "text-as-mask", "deck-deal-flyin", "exploded-view",
+    ],
+    "open-capture": [
+        "walkthrough", "record clicks", "interactive demo", "click-through",
+        "click through", "show the ui", "capture the running", "pr demo",
+        "screen capture", "click capture",
+    ],
+}
+
+def _detect_optional_visuals(instruction: Optional[str]) -> List[str]:
+    """Return skill names recommended by the instruction."""
+    if not instruction:
+        return []
+    instr = instruction.lower()
+    recommended = []
+    for skill, keywords in OPTIONAL_VISUAL_KEYWORDS.items():
+        if any(k in instr for k in keywords):
+            recommended.append(skill)
+    return recommended
 
 def _select_videos(instruction: Optional[str]) -> List[Dict[str, Any]]:
     """Select video types based on instruction; default to executive + technical."""
@@ -140,6 +170,7 @@ def generate_videos(
 
     source_text = _fetch_source_text(source)
     videos_to_make = _select_videos(instruction)
+    optional_visuals = _detect_optional_visuals(instruction)
 
     results = []
     for item in videos_to_make:
@@ -177,13 +208,22 @@ def generate_videos(
         meta_path.write_text(json.dumps(meta, indent=2))
         results.append(meta)
 
+    note = "Videos are short title-card assemblies. Configure LLM + TTS for full narration."
+    if optional_visuals:
+        note += (
+            f" Optional visual skills recommended by instruction: {', '.join(optional_visuals)}. "
+            "Load them with get_skill or relevant_skills. Upstream tools must be installed separately "
+            "(see docs/optional-visual-tools.md)."
+        )
+
     return {
         "ok": True,
         "source": source,
         "instruction": instruction,
         "videos": results,
+        "optional_visual_skills": optional_visuals,
         "output_dir": str(out),
-        "note": "Videos are short title-card assemblies. Configure LLM + TTS for full narration."
+        "note": note,
     }
 
 @mcp.tool
@@ -191,7 +231,13 @@ def list_default_video_types() -> Dict[str, Any]:
     """Return the default video types produced by the plugin."""
     return {
         "default": DEFAULT_VIDEOS,
-        "available_keywords": ["executive", "business", "technical", "architecture", "dialogue", "how it works", "walkthrough"]
+        "available_keywords": [
+            "executive", "business", "technical", "architecture", "dialogue",
+            "how it works", "walkthrough",
+            "cinematic", "product promo", "shotcraft",
+            "interactive demo", "click-through", "record clicks",
+        ],
+        "optional_visual_skills": list(OPTIONAL_VISUAL_KEYWORDS.keys()),
     }
 
 @mcp.tool
