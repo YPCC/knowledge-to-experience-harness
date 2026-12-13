@@ -11,20 +11,28 @@ Adapter for the open-capture plugin from [Shubhamsaboo/awesome-llm-apps](https:/
 
 Records real UI interactions (browser via Playwright + CDP or native desktop) and produces review-ready demo videos or Before/After comparisons. Declarative Screenplay v1 JSON drives zooms, synthetic cursor + click ripples, speedups, captions, highlights, and two-pass privacy redactions.
 
+## Installation
+
+See the full guide: [docs/optional-visual-tools.md](../../docs/optional-visual-tools.md)
+
+Quick start:
+
+```bash
+git clone --depth 1 https://github.com/Shubhamsaboo/awesome-llm-apps.git
+cd awesome-llm-apps/plugins/open-capture
+npm link
+node src/cli/index.mjs doctor --json
+```
+
+Then configure as an MCP server for your agent (Claude Code, Codex, Cursor, etc.).  
+Prerequisites: Node.js ≥ 22, ffmpeg/ffprobe. Desktop capture needs OS screen-recording permission; browser path uses Playwright CDP.
+
 ## When to Use
 
 Trigger on user instructions containing:
 - "walkthrough", "record clicks", "interactive demo", "click-through"
 - "show the UI flow", "capture the running app", "PR demo"
 - Requests for real interaction footage rather than static slides or synthetic animation
-
-## Prerequisites
-
-- Node.js >= 22
-- ffmpeg / ffprobe on PATH
-- For desktop capture: OS screen-recording permission (macOS especially)
-- The plugin: clone from awesome-llm-apps/plugins/open-capture and install via `npm link` or MCP server config
-- Browser path uses Playwright (no OS permission needed)
 
 ## Skills Included Upstream
 

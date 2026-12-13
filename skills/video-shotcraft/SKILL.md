@@ -11,6 +11,24 @@ Adapter for [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/v
 
 Every frame is drawn by Remotion code from real screenshots and copy (not generative video). Output is an editable Remotion project + 1920×1080 MP4 with sound design + optional Motion Workbench.
 
+## Installation
+
+See the full guide: [docs/optional-visual-tools.md](../../docs/optional-visual-tools.md)
+
+Quick options:
+
+```bash
+# Skills CLI (Claude Code / Codex)
+npx skills add Vincentwei1021/video-shotcraft
+
+# Or manual
+git clone https://github.com/Vincentwei1021/video-shotcraft.git
+ln -s "$(pwd)/video-shotcraft" ~/.claude/skills/video-shotcraft   # Claude Code
+ln -s "$(pwd)/video-shotcraft" ~/.codex/skills/video-shotcraft    # Codex
+```
+
+Prerequisites: Node.js + npm, ffmpeg/ffprobe. Puppeteer and Remotion are handled by the skill.
+
 ## When to Use
 
 Trigger on user instructions containing:
@@ -20,14 +38,6 @@ Trigger on user instructions containing:
 - Requests for high-production visuals of a live web UI, docs site, or demo
 
 Default educational multi-slide path remains for pure explainers. This is an optional visual backend.
-
-## Prerequisites
-
-- Node.js + npm
-- ffmpeg / ffprobe
-- The skill itself: clone or install via `npx skills add Vincentwei1021/video-shotcraft` or symlink into the agent skills directory
-- Remotion (self-contained in the skill)
-- For page capture: Puppeteer (installed on-demand by the skill)
 
 ## Integration with the Harness
 
