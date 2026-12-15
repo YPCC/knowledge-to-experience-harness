@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-13 (optional visual skills)
+Last updated: 2026-12-14 (dedicated TTS config + Gemini Enterprise/ADC)
 
 This file tracks what is implemented in the Knowledge-to-Experience Harness versus what is planned or next.
 
@@ -18,7 +18,7 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | Configurable LLM providers | Done | Gemini, Vertex, Grok/xAI, OpenAI, Claude, **AWS Bedrock** |
 | Agent loop (Phase 3) | Done | `scripts/agent_loop.py` + `generate_with_agent` / `resolve_llm_provider` |
 | Live LLM client | Done | `scripts/llm_client.py` wired into agent loop (keyword fallback preserved) |
-| TTS provider swap | Done | `scripts/tts_provider.py` (OpenAI TTS when key present) |
+| TTS provider swap | Done | `scripts/tts_provider.py` + dedicated `config/tts-config.example.yaml`; **Gemini 3.x Flash TTS via Enterprise/ADC** + OpenAI fallback |
 | Evaluation (basic + Phase 4) | Done | Clarity/accuracy, replay fixtures, regression, traces |
 | React consumption platform | Done | Search, tags, player, transcript, grounded chat placeholder |
 | Generator console UI | Done | McKinsey-style stepper + local backend |
@@ -32,7 +32,7 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | Area | Priority | Notes |
 |------|----------|-------|
 | Further visual richness | Medium | Manim or generated frames beyond progressive slides |
-| Full multi-speaker TTS casting | Medium | Per-speaker voice selection and timing |
+| Full multi-speaker TTS casting | Medium | Per-speaker voice selection and timing (config already prepared) |
 | Phase 5 long-running / multi-agent | Later | ohmo-style mode for ongoing series |
 | YouTube publish refinements | Later | Additional metadata, thumbnails, playlist support |
 | Automated SME / human review gate | Later | Optional high-stakes workflow |

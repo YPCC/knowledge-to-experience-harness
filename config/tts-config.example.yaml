@@ -1,0 +1,42 @@
+# Knowledge-to-Experience Harness — TTS / Voice-over Provider Configuration
+# Copy to config/tts-config.yaml (or set K2E_TTS_CONFIG path) and edit.
+# Secrets stay in environment variables or Application Default Credentials — never put real keys here.
+# Separate from llm-config.yaml so narration can use a different provider (or the same Google project via ADC) independently.
+
+# Which TTS provider to prefer by default.
+# Supported: gemini-tts | openai | elevenlabs | none
+default_provider: gemini-tts
+
+providers:
+  # Gemini 3.x Flash TTS via Google Cloud Enterprise / ADC
+  # Recommended for long, stable educational narration.
+  # Requires: pip install -U google-genai (>= 2.33), then
+  #   gcloud auth application-default login
+  #   export GOOGLE_CLOUD_PROJECT=your-project-id
+  # (or set GOOGLE_APPLICATION_CREDENTIALS to a service-account JSON)
+  gemini-tts:
+    enabled: true
+    model: gemini-3.8-flash-tts          # or gemini-3.8-flash-lite-tts for cheaper/faster
+    voice: Kore                           # any prebuilt voice; try a couple and listen
+    style: "calm, warm, professional narrator for educational/demo videos; measured pace, clear diction"
+    project_env: GOOGLE_CLOUD_PROJECT
+    location: global                      # or a specific region
+    enterprise: true                      # routes through Google Cloud Enterprise
+
+  # OpenAI TTS (API key) — existing fallback
+  openai:
+    enabled: true
+    api_key_env: OPENAI_API_KEY
+    model: tts-1
+    voice: alloy
+
+  # ElevenLabs (API key) — single-voice fallback (stub)
+  elevenlabs:
+    enabled: false
+    api_key_env: ELEVENLABS_API_KEY
+    voice_id: ""
+
+# Optional future: per-speaker casting for multi-speaker dialogue
+# speakers:
+#   narrator: { provider: gemini-tts, voice: Kore }
+#   expert: { provider: gemini-tts, voice: Charon }

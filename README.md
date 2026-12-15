@@ -24,12 +24,12 @@ C4 model diagrams for the Knowledge-to-Experience Harness.
 
 See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 
-**Implemented (as of 2026-12-13)**
+**Implemented (as of 2026-12-14)**
 - Modular pipeline: ingestion → plan → script / voice / visuals → metadata / tags → platform
 - Cloud MCP plugin with skills discovery, memory, and Phase 3 agent loop
 - Configurable LLM providers: Google Gemini / Vertex, Grok/xAI, OpenAI, Anthropic Claude, **AWS Bedrock**
+- **Dedicated TTS config**: Gemini 3.x Flash TTS via Enterprise/ADC + OpenAI fallback (`config/tts-config.example.yaml`, `scripts/tts_provider.py`)
 - Live LLM client wired into the agent loop (`scripts/llm_client.py`)
-- TTS provider swap when credentials are present (`scripts/tts_provider.py`)
 - Progressive multi-slide visuals + optional sandbox for code analysis
 - Phase 4 evaluation: clarity/accuracy, replay fixtures, regression, traces
 - React mini-platform + generator console
@@ -57,6 +57,10 @@ python3 scripts/setup_environment.py
 # Configure an LLM backend (required for full generation and chat)
 cp .env.example .env
 # edit .env and add at least one API key (see docs/llm-configuration.md)
+
+# Optional: configure TTS / voice-over (Gemini Enterprise/ADC recommended)
+cp config/tts-config.example.yaml config/tts-config.yaml
+# see docs/tts-configuration.md
 
 # Start the generator console
 python3 scripts/generator_server.py
@@ -135,7 +139,17 @@ Supported providers (see [docs/llm-configuration.md](docs/llm-configuration.md) 
 
 The generator console lets you test keys and shows clear error messages if a provider is not configured correctly.
 
-### 3. Start the generator backend
+### 3. (Optional) Configure TTS / voice-over
+
+Voice generation is a separate modular stage. A dedicated config lets you use Gemini Enterprise/ADC TTS (recommended) or fall back to OpenAI.
+
+```bash
+cp config/tts-config.example.yaml config/tts-config.yaml
+```
+
+See [docs/tts-configuration.md](docs/tts-configuration.md) for Gemini Enterprise/ADC setup (`gcloud auth application-default login`, `GOOGLE_CLOUD_PROJECT`, `google-genai`).
+
+### 4. Start the generator backend
 
 ```bash
 python3 scripts/generator_server.py
@@ -150,7 +164,7 @@ The server:
 
 Leave the terminal open. The UI is at **http://localhost:8765**.
 
-### 4. (Optional) Open the consumption platform
+### 5. (Optional) Open the consumption platform
 
 ```bash
 cd platform
@@ -193,7 +207,7 @@ generated/
 | `scripts/generator_server.py` | Local backend for the generator console |
 | `scripts/agent_loop.py` | Phase 3 lightweight agent loop |
 | `scripts/llm_client.py` | Live provider-agnostic LLM client |
-| `scripts/tts_provider.py` | Optional live TTS swap |
+| `scripts/tts_provider.py` | Optional live TTS swap (Gemini Enterprise/ADC + OpenAI) |
 | `scripts/sandbox.py` | Optional sandbox for code analysis |
 | `scripts/skills_manager.py` | Phase 2 on-demand skill discovery |
 | `scripts/memory_layer.py` | Phase 2 persistent memory |
@@ -204,6 +218,7 @@ generated/
 | `docs/` | Skills, status, evaluation framework, source plans |
 | `docs/STATUS.md` | Implemented vs next matrix |
 | `docs/optional-visual-tools.md` | Installation guide for optional upstream visual tools |
+| `docs/tts-configuration.md` | TTS / voice-over provider configuration |
 | `docs/skills/` | Reusable skill documents (voice, visual-style, tagging) |
 | `skills/open-code-review/` | Code-review skill for any Git repository |
 | `skills/video-shotcraft/` | Optional cinematic Remotion product-video skill |
@@ -211,7 +226,7 @@ generated/
 | `videos/` | Example generated videos |
 | `generated/` | Output plans, metadata, transcripts, videos, feedback |
 | `uploads/` | Temporary storage for uploaded source files |
-| `config/` | LLM provider configuration examples |
+| `config/` | LLM and TTS provider configuration examples |
 
 ---
 
