@@ -1,6 +1,6 @@
 # Knowledge-to-Experience Harness
 
-Reusable pipeline that turns source material — GitHub repositories, papers, PowerPoint, PDFs, or document sets — into short educational/demo videos, transcripts, metadata, and an interactive consumption experience with grounded chat.
+Reusable pipeline that turns source material — GitHub repositories, papers, PowerPoint, PDFs, or document sets — into short educational/demo videos, transcripts, metadata, reusable agent skills, and an interactive consumption experience with grounded chat.
 
 ## Architecture
 
@@ -10,13 +10,13 @@ C4 model diagrams for the Knowledge-to-Experience Harness.
 
 ![C4 System Context — Executive View](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/docs/images/c4-system-context.jpg)
 
-*Turns source material (repos, papers, docs, slides, PDFs) into short educational videos, metadata, and a grounded consumption experience. All external arrows point inward; output is short educational videos.*
+*Turns source material (repos, papers, docs, slides, PDFs) into short educational videos, metadata, skills, and a grounded consumption experience. All external arrows point inward; output is short educational videos and reusable skills.*
 
 ### Container View
 
 ![C4 Container — Executive View](https://github.com/YPCC/knowledge-to-experience-harness/raw/main/docs/images/c4-container.jpg)
 
-*Key application containers and external dependencies supporting knowledge ingestion, generation, metadata, and consumption.*
+*Key application containers and external dependencies supporting knowledge ingestion, generation, metadata, skills, and consumption.*
 
 ---
 
@@ -24,9 +24,10 @@ C4 model diagrams for the Knowledge-to-Experience Harness.
 
 See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 
-**Implemented (as of 2026-12-14)**
+**Implemented (as of 2026-12-25)**
 - Modular pipeline: ingestion → plan → script / voice / visuals → metadata / tags → platform
-- Cloud MCP plugin with skills discovery, memory, and Phase 3 agent loop
+- **Parallel skill generation**: working stage (`scripts/skill_generation.py`) that produces real `SKILL.md` packages (LLM-backed when credentials exist, structured fallback otherwise). Independent or handshake mode. Exposed via MCP `generate_skills`.
+- Cloud MCP plugin with skills discovery, memory, Phase 3 agent loop, and skill generation tools
 - Configurable LLM providers: Google Gemini / Vertex, Grok/xAI, OpenAI, Anthropic Claude, **AWS Bedrock**
 - **Dedicated TTS config**: Gemini 3.x Flash TTS via Enterprise/ADC + OpenAI fallback (`config/tts-config.example.yaml`, `scripts/tts_provider.py`)
 - Live LLM client wired into the agent loop (`scripts/llm_client.py`)
@@ -37,11 +38,12 @@ See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 - **Optional visual skills**: `video-shotcraft` (cinematic Remotion) and `open-capture` (interactive screen/click capture)
 
 **Next**
+- Similarity / merge logic for the skill catalog
+- Optional Graphiti temporal knowledge graph adapter
 - Further visual richness (Manim / generated frames)
 - Full multi-speaker TTS casting and timing
 - Phase 5 long-running / multi-agent mode
 - Additional YouTube metadata, thumbnails, and playlist support
-- Experiment: convert existing educational videos into cinematic treatments
 
 ---
 
@@ -78,13 +80,22 @@ Follow the five steps in the browser:
 
 Outputs appear in `generated/`.
 
+### Generate a skill (CLI)
+
+```bash
+python3 scripts/skill_generation.py "https://github.com/YPCC/cms-policy-as-code" "CMS Policy Analyzer" "Analyzes CMS policies as code"
+# Output: generated/skills/cms-policy-analyzer/SKILL.md + metadata.json
+```
+
 ---
 
 ## Cloud Plugin (MCP)
 
 A cloud-ready Model Context Protocol plugin is available in `cloud-plugin/`.
 
-Give it any source (GitHub URL, paper, document text) and an optional instruction describing the videos you want. By default it generates **Executive Overview** and **Technical Deep Dive** videos.
+Give it any source (GitHub URL, paper, document text) and an optional instruction.  
+By default it generates **Executive Overview** and **Technical Deep Dive** videos.  
+Skill generation is available via the `generate_skills` tool (independent or handshake mode).
 
 ```bash
 # Local MCP (stdio)
@@ -96,7 +107,8 @@ docker build -f cloud-plugin/Dockerfile -t k2e-cloud-plugin .
 docker run -p 8000:8000 -v $(pwd)/generated:/data/generated k2e-cloud-plugin
 ```
 
-See [cloud-plugin/README.md](cloud-plugin/README.md) for full usage, MCP client config, and tools.
+See [cloud-plugin/README.md](cloud-plugin/README.md) for full usage, MCP client config, and tools.  
+Skill generation details: [docs/skill-generation.md](docs/skill-generation.md).
 
 ---
 
@@ -185,6 +197,10 @@ generated/
   {video_id}.timestamps.json  # Transcript with timestamps
   {video_id}.mp4              # Short video
   {video_id}.feedback.json    # User feedback for refinement
+  skills/                     # Generated agent skills
+    {slug}/
+      SKILL.md
+      metadata.json
 ```
 
 ---
@@ -193,9 +209,10 @@ generated/
 
 1. **Source Ingestion** — GitHub repo / video URL / paper / docs / PPTX / PDF → structured summary + candidate video topics
 2. **Video Generation** — Scripts (overview, deep-dive, dialogue, short explainer, how-it-works) → multi-speaker voice → visuals + ffmpeg assembly → MP4 + MP3 + timestamped transcript
-3. **Tagging & Metadata** — Manual + AI tags, short description, key timestamps, concept links, JSON metadata. Provenance tracked (source commit/URL, prompts, settings)
-4. **Chat Interface** — Grounded Q&A over transcripts (jump to timestamps, cite source sections). Separate concept-exploration chat that can browse the web
-5. **Consumption Platform** — Professional React (Vite + TypeScript) filterable video browser. Playback + transcript + grounded chat side-by-side
+3. **Skill Generation (parallel)** — Independent or handshake mode. Produces reusable `SKILL.md` packages with provenance. See [docs/skill-generation.md](docs/skill-generation.md)
+4. **Tagging & Metadata** — Manual + AI tags, short description, key timestamps, concept links, JSON metadata. Provenance tracked (source commit/URL, prompts, settings)
+5. **Chat Interface** — Grounded Q&A over transcripts (jump to timestamps, cite source sections). Separate concept-exploration chat that can browse the web
+6. **Consumption Platform** — Professional React (Vite + TypeScript) filterable video browser. Playback + transcript + grounded chat side-by-side
 
 ---
 
@@ -210,13 +227,15 @@ generated/
 | `scripts/tts_provider.py` | Optional live TTS swap (Gemini Enterprise/ADC + OpenAI) |
 | `scripts/sandbox.py` | Optional sandbox for code analysis |
 | `scripts/skills_manager.py` | Phase 2 on-demand skill discovery |
+| `scripts/skill_generation.py` | Working parallel skill generation stage |
 | `scripts/memory_layer.py` | Phase 2 persistent memory |
 | `scripts/evaluation.py` | Clarity, accuracy, replay fixtures, traces |
 | `generator-ui/` | McKinsey-style web UI (served by the backend) |
 | `platform/` | React consumption experience |
-| `cloud-plugin/` | Cloud-ready MCP plugin |
+| `cloud-plugin/` | Cloud-ready MCP plugin (videos + skills) |
 | `docs/` | Skills, status, evaluation framework, source plans |
 | `docs/STATUS.md` | Implemented vs next matrix |
+| `docs/skill-generation.md` | Skill generation workflow and invocation |
 | `docs/optional-visual-tools.md` | Installation guide for optional upstream visual tools |
 | `docs/tts-configuration.md` | TTS / voice-over provider configuration |
 | `docs/skills/` | Reusable skill documents (voice, visual-style, tagging) |
@@ -224,7 +243,7 @@ generated/
 | `skills/video-shotcraft/` | Optional cinematic Remotion product-video skill |
 | `skills/open-capture/` | Optional interactive screen/click capture skill |
 | `videos/` | Example generated videos |
-| `generated/` | Output plans, metadata, transcripts, videos, feedback |
+| `generated/` | Output plans, metadata, transcripts, videos, skills, feedback |
 | `uploads/` | Temporary storage for uploaded source files |
 | `config/` | LLM and TTS provider configuration examples |
 
@@ -273,7 +292,7 @@ Guide: [docs/semrep-multisource-guide.md](docs/semrep-multisource-guide.md)
 
 ## Why This Exists
 
-- Turn raw technical and business knowledge into consumable, visual learning experiences
+- Turn raw technical and business knowledge into consumable, visual learning experiences and reusable agent skills
 - Keep outputs grounded, traceable, and free of invented sensitive data
 - Modular stages that can be run or re-run independently
 - Searchable mini-YouTube-style browser with grounded chat
@@ -326,7 +345,7 @@ See the individual `SKILL.md` files for prerequisites, integration steps, and us
 ## Operating Principles
 
 - Prefer synthetic or publicly available source material
-- Produce reusable artifacts (scripts, transcripts, metadata JSON, `.mp4`)
+- Produce reusable artifacts (scripts, transcripts, metadata JSON, `.mp4`, `SKILL.md`)
 - Keep generation modular
 - Record provenance with each output
 
@@ -338,6 +357,8 @@ See [docs/STATUS.md](docs/STATUS.md) for the current implemented vs planned matr
 
 Remaining items:
 
+- Similarity / merge logic for the skill catalog
+- Optional Graphiti temporal knowledge graph adapter
 - Further visual richness (Manim or generated frames)
 - Full multi-speaker TTS casting and precise timing
 - Phase 5 long-running / multi-agent mode
