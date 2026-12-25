@@ -9,6 +9,8 @@ By default generates Executive (business overview) and Technical (architecture) 
 Video types can be overridden via the instruction/prompt.
 
 Skill generation is available as a parallel or handshake stage via generate_skills.
+SkillNet integration (search public catalog, analyze/route local catalog) is available
+when skillnet-ai is installed.
 
 Optional visual backends (video-shotcraft, open-capture) are discovered via skills and
 recommended when the instruction requests cinematic or interactive treatment.
@@ -65,6 +67,22 @@ except ImportError as e:
     generate_skill = list_generated_skills = None
 
 try:
+    from skillnet_client import (
+        skillnet_status,
+        search_public,
+        download_skill,
+        analyze_local,
+        route_task,
+        evaluate_skill,
+        jfrog_publish_hint,
+    )
+    HAS_SKILLNET = True
+except ImportError as e:
+    print(f"Warning: skillnet_client not available: {e}")
+    HAS_SKILLNET = False
+    skillnet_status = search_public = download_skill = analyze_local = route_task = evaluate_skill = jfrog_publish_hint = None
+
+try:
     from fastmcp import FastMCP
 except ImportError:
     print("fastmcp not installed. Install with: pip install fastmcp")
@@ -77,6 +95,7 @@ mcp = FastMCP(
         "or reusable agent skills from any source: GitHub repository, paper, document, or raw text. "
         "Provide a source URL or text and an optional instruction. "
         "Use generate_videos for video pipeline and generate_skills for parallel or handshake skill generation. "
+        "SkillNet tools (skillnet_status, skillnet_search, skillnet_analyze, skillnet_route) are available when skillnet-ai is installed. "
         "Optional visual skills (video-shotcraft, open-capture) are available for cinematic or interactive treatment."
     ),
 )
@@ -286,6 +305,63 @@ def list_generated_skills_tool(output_dir: Optional[str] = None) -> Dict[str, An
         return {"error": "skill_generation module not available"}
     out = Path(output_dir) if output_dir else None
     return {"skills": list_generated_skills(out)}
+
+# ---------- SkillNet integration tools ----------
+
+@mcp.tool
+def skillnet_status_tool() -> Dict[str, Any]:
+    """Report SkillNet installation and feature availability."""
+    if not HAS_SKILLNET or skillnet_status is None:
+        return {"error": "skillnet_client not available", "hint": "pip install skillnet-ai"}
+    return skillnet_status()
+
+@mcp.tool
+def skillnet_search(query: str, limit: int = 5, mode: str = "keyword") -> Dict[str, Any]:
+    """Search the public SkillNet catalog (no API key required)."""
+    if not HAS_SKILLNET or search_public is None:
+        return {"error": "skillnet_client not available"}
+    return search_public(query, limit, mode)
+
+@mcp.tool
+def skillnet_download(url: str, dest_dir: Optional[str] = None) -> Dict[str, Any]:
+    """Download a skill from SkillNet/GitHub into the local catalog."""
+    if not HAS_SKILLNET or download_skill is None:
+        return {"error": "skillnet_client not available"}
+    return download_skill(url, dest_dir)
+
+@mcp.tool
+def skillnet_analyze(skills_dir: Optional[str] = None) -> Dict[str, Any]:
+    """Analyze local catalog and build SkillNet relationship graph/index.
+    Requires skillnet-ai[graph] and a configured model endpoint.
+    """
+    if not HAS_SKILLNET or analyze_local is None:
+        return {"error": "skillnet_client not available"}
+    return analyze_local(skills_dir)
+
+@mcp.tool
+def skillnet_route(task: str, skills_dir: Optional[str] = None, k: int = 5) -> Dict[str, Any]:
+    """Route a task against the local SkillNet index (run analyze first)."""
+    if not HAS_SKILLNET or route_task is None:
+        return {"error": "skillnet_client not available"}
+    return route_task(task, skills_dir, k)
+
+@mcp.tool
+def skillnet_evaluate(path: str) -> Dict[str, Any]:
+    """Evaluate a local skill path or GitHub skill URL."""
+    if not HAS_SKILLNET or evaluate_skill is None:
+        return {"error": "skillnet_client not available"}
+    return evaluate_skill(path)
+
+@mcp.tool
+def jfrog_publish_command(skill_folder: str, repo: str = "skills-local") -> Dict[str, Any]:
+    """Return the exact JFrog CLI command to publish a generated skill folder.
+    Does not execute the publish.
+    """
+    if not HAS_SKILLNET or jfrog_publish_hint is None:
+        return {"error": "skillnet_client not available"}
+    return jfrog_publish_hint(skill_folder, repo)
+
+# ---------- remaining original tools ----------
 
 @mcp.tool
 def list_default_video_types() -> Dict[str, Any]:

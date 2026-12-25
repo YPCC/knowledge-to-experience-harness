@@ -27,7 +27,8 @@ See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 **Implemented (as of 2026-12-25)**
 - Modular pipeline: ingestion → plan → script / voice / visuals → metadata / tags → platform
 - **Parallel skill generation**: working stage (`scripts/skill_generation.py`) that produces real `SKILL.md` packages (LLM-backed when credentials exist, structured fallback otherwise). Independent or handshake mode. Exposed via MCP `generate_skills`.
-- Cloud MCP plugin with skills discovery, memory, Phase 3 agent loop, and skill generation tools
+- **SkillNet integration**: `scripts/skillnet_client.py` + MCP tools for public catalog search, local analyze/route, and evaluation. Public search works without an API key.
+- Cloud MCP plugin with skills discovery, memory, Phase 3 agent loop, skill generation, and SkillNet tools
 - Configurable LLM providers: Google Gemini / Vertex, Grok/xAI, OpenAI, Anthropic Claude, **AWS Bedrock**
 - **Dedicated TTS config**: Gemini 3.x Flash TTS via Enterprise/ADC + OpenAI fallback (`config/tts-config.example.yaml`, `scripts/tts_provider.py`)
 - Live LLM client wired into the agent loop (`scripts/llm_client.py`)
@@ -87,6 +88,17 @@ python3 scripts/skill_generation.py "https://github.com/YPCC/cms-policy-as-code"
 # Output: generated/skills/cms-policy-analyzer/SKILL.md + metadata.json
 ```
 
+### SkillNet (optional)
+
+```bash
+pip install skillnet-ai
+# For analyze/route: pip install "skillnet-ai[graph]"
+python3 scripts/skillnet_client.py          # status
+python3 scripts/skillnet_client.py search "policy"
+```
+
+See [docs/skill-catalog.md](docs/skill-catalog.md) for the full hybrid workflow (local catalog + SkillNet + optional JFrog).
+
 ---
 
 ## Cloud Plugin (MCP)
@@ -95,7 +107,8 @@ A cloud-ready Model Context Protocol plugin is available in `cloud-plugin/`.
 
 Give it any source (GitHub URL, paper, document text) and an optional instruction.  
 By default it generates **Executive Overview** and **Technical Deep Dive** videos.  
-Skill generation is available via the `generate_skills` tool (independent or handshake mode).
+Skill generation is available via the `generate_skills` tool.  
+SkillNet tools (`skillnet_search`, `skillnet_analyze`, `skillnet_route`, etc.) are available when `skillnet-ai` is installed.
 
 ```bash
 # Local MCP (stdio)
@@ -108,7 +121,8 @@ docker run -p 8000:8000 -v $(pwd)/generated:/data/generated k2e-cloud-plugin
 ```
 
 See [cloud-plugin/README.md](cloud-plugin/README.md) for full usage, MCP client config, and tools.  
-Skill generation details: [docs/skill-generation.md](docs/skill-generation.md).
+Skill generation: [docs/skill-generation.md](docs/skill-generation.md).  
+Catalog & registries: [docs/skill-catalog.md](docs/skill-catalog.md).
 
 ---
 
@@ -210,9 +224,10 @@ generated/
 1. **Source Ingestion** — GitHub repo / video URL / paper / docs / PPTX / PDF → structured summary + candidate video topics
 2. **Video Generation** — Scripts (overview, deep-dive, dialogue, short explainer, how-it-works) → multi-speaker voice → visuals + ffmpeg assembly → MP4 + MP3 + timestamped transcript
 3. **Skill Generation (parallel)** — Independent or handshake mode. Produces reusable `SKILL.md` packages with provenance. See [docs/skill-generation.md](docs/skill-generation.md)
-4. **Tagging & Metadata** — Manual + AI tags, short description, key timestamps, concept links, JSON metadata. Provenance tracked (source commit/URL, prompts, settings)
-5. **Chat Interface** — Grounded Q&A over transcripts (jump to timestamps, cite source sections). Separate concept-exploration chat that can browse the web
-6. **Consumption Platform** — Professional React (Vite + TypeScript) filterable video browser. Playback + transcript + grounded chat side-by-side
+4. **Skill Catalog & Registries** — Local catalog under `generated/skills/`. Optional SkillNet (search/analyze/route) and JFrog Artifactory Skills publish. See [docs/skill-catalog.md](docs/skill-catalog.md)
+5. **Tagging & Metadata** — Manual + AI tags, short description, key timestamps, concept links, JSON metadata. Provenance tracked (source commit/URL, prompts, settings)
+6. **Chat Interface** — Grounded Q&A over transcripts (jump to timestamps, cite source sections). Separate concept-exploration chat that can browse the web
+7. **Consumption Platform** — Professional React (Vite + TypeScript) filterable video browser. Playback + transcript + grounded chat side-by-side
 
 ---
 
@@ -228,14 +243,16 @@ generated/
 | `scripts/sandbox.py` | Optional sandbox for code analysis |
 | `scripts/skills_manager.py` | Phase 2 on-demand skill discovery |
 | `scripts/skill_generation.py` | Working parallel skill generation stage |
+| `scripts/skillnet_client.py` | SkillNet integration (search, analyze, route) |
 | `scripts/memory_layer.py` | Phase 2 persistent memory |
 | `scripts/evaluation.py` | Clarity, accuracy, replay fixtures, traces |
 | `generator-ui/` | McKinsey-style web UI (served by the backend) |
 | `platform/` | React consumption experience |
-| `cloud-plugin/` | Cloud-ready MCP plugin (videos + skills) |
+| `cloud-plugin/` | Cloud-ready MCP plugin (videos + skills + SkillNet) |
 | `docs/` | Skills, status, evaluation framework, source plans |
 | `docs/STATUS.md` | Implemented vs next matrix |
 | `docs/skill-generation.md` | Skill generation workflow and invocation |
+| `docs/skill-catalog.md` | Local catalog, SkillNet, and JFrog sync |
 | `docs/optional-visual-tools.md` | Installation guide for optional upstream visual tools |
 | `docs/tts-configuration.md` | TTS / voice-over provider configuration |
 | `docs/skills/` | Reusable skill documents (voice, visual-style, tagging) |

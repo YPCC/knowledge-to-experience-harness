@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-25 (working skill generation + MCP integration)
+Last updated: 2026-12-25 (SkillNet integration + catalog docs)
 
 This file tracks what is implemented in the Knowledge-to-Experience Harness versus what is planned or next.
 
@@ -14,7 +14,7 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | Skills documents | Done | `docs/skills/` (voice, visual-style, tagging) + open-code-review skill |
 | Skill discovery (Phase 2) | Done | `scripts/skills_manager.py` — on-demand loading, keyword relevance |
 | Memory layer (Phase 2) | Done | `scripts/memory_layer.py` — MEMORY.md + preferences |
-| Cloud plugin (MCP) | Done | `generate_videos`, `generate_skills`, skills tools, memory tools, agent tools |
+| Cloud plugin (MCP) | Done | `generate_videos`, `generate_skills`, SkillNet tools, skills tools, memory tools, agent tools |
 | Configurable LLM providers | Done | Gemini, Vertex, Grok/xAI, OpenAI, Claude, **AWS Bedrock** |
 | Agent loop (Phase 3) | Done | `scripts/agent_loop.py` + `generate_with_agent` / `resolve_llm_provider` |
 | Live LLM client | Done | `scripts/llm_client.py` wired into agent loop and skill generation |
@@ -27,6 +27,8 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | CodeGraph indexing | Recommended | Local `codegraph init` for agent token savings |
 | Optional visual skills | Done | `skills/video-shotcraft/` (cinematic Remotion) and `skills/open-capture/` (interactive screen/click capture); instruction-triggered |
 | Skill generation (parallel) | Working | `scripts/skill_generation.py` (LLM-backed + fallback) + MCP tools `generate_skills` / `list_generated_skills_tool`. Independent or handshake mode. |
+| SkillNet integration | Working | `scripts/skillnet_client.py` + MCP tools (`skillnet_search`, `skillnet_analyze`, `skillnet_route`, etc.). Public search works without key; analyze/route require model endpoint. |
+| JFrog Skills publish | Documented | MCP tool returns exact `jf agent skills publish` command. Execution left to user CLI. |
 
 ## Next / Planned
 
