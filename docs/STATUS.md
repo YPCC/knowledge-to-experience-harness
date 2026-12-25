@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-14 (dedicated TTS config + Gemini Enterprise/ADC)
+Last updated: 2026-12-25 (skill generation feature scaffolding)
 
 This file tracks what is implemented in the Knowledge-to-Experience Harness versus what is planned or next.
 
@@ -26,11 +26,15 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | YouTube publish path | Partial | Chunked resumable upload with retries |
 | CodeGraph indexing | Recommended | Local `codegraph init` for agent token savings |
 | Optional visual skills | Done | `skills/video-shotcraft/` (cinematic Remotion) and `skills/open-capture/` (interactive screen/click capture); instruction-triggered |
+| Skill generation (parallel) | Scaffolded | `scripts/skill_generation.py` + `docs/skill-generation.md` — independent or handshake mode, project-scoped catalog |
 
 ## Next / Planned
 
 | Area | Priority | Notes |
 |------|----------|-------|
+| Skill generation wiring | High | Integrate into generator_server, cloud-plugin tool, agent loop |
+| Similarity / merge logic | Medium | Embeddings + review gate; surface related skills even across projects |
+| Knowledge graph adapter | Medium | Optional Graphiti (temporal) or graffiti (code graph) for richer relationships |
 | Further visual richness | Medium | Manim or generated frames beyond progressive slides |
 | Full multi-speaker TTS casting | Medium | Per-speaker voice selection and timing (config already prepared) |
 | Phase 5 long-running / multi-agent | Later | ohmo-style mode for ongoing series |
@@ -40,4 +44,4 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 
 ## How to contribute a stage
 
-Each stage (script, voice, visuals, tagging, evaluation) is modular and can be re-run independently. Prefer additive changes that keep existing contracts (`generate_videos`, metadata JSON shape) intact.
+Each stage (script, voice, visuals, tagging, evaluation, skill generation) is modular and can be re-run independently. Prefer additive changes that keep existing contracts (`generate_videos`, metadata JSON shape) intact.
