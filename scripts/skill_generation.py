@@ -1,20 +1,60 @@
 #!/usr/bin/env python3
 """
-Parallel skill-generation stage for the Knowledge-to-Experience Harness.
+Working skill-generation stage for the Knowledge-to-Experience Harness.
 
-Can run independently or after video generation (handshake mode).
-Produces SKILL.md packages (agentskills.io-compatible) plus metadata.
-Supports project-scoped skills and basic similarity notes.
+Uses the existing LLM client (when credentials are present) to produce real
+SKILL.md packages from source material. Falls back to a structured template
+if no LLM is available.
+
+Independent mode or handshake mode (pass video/transcript context).
 """
 
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, Optional, List
 import json
-import hashlib
+import sys
+
+# Allow imports from scripts/
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS_OUT = ROOT / "generated" / "skills"
+
+try:
+    from llm_client import call_llm
+    from agent_loop import _resolve_provider
+    HAS_LLM = True
+except ImportError:
+    HAS_LLM = False
+    call_llm = None
+    _resolve_provider = None
+
+
+def _build_prompt(source: str, source_text: str, skill_name: str, description: str, handshake: Optional[Dict] = None) -> str:
+    handshake_note = ""
+    if handshake:
+        handshake_note = f"\nAdditional context from related videos/transcripts:\n{json.dumps(handshake, indent=2)[:1500]}"
+    return f"""You are creating a reusable agent skill in SKILL.md format.
+
+Skill name: {skill_name}
+Short description: {description}
+Source: {source}
+
+Source material (excerpt):
+{source_text[:3000]}
+{handshake_note}
+
+Write a complete SKILL.md file with:
+- YAML frontmatter (name, description)
+- Clear Purpose
+- Instructions an agent can follow
+- Evaluation criteria
+- Provenance section
+
+Keep it practical, grounded in the source, and free of invented data.
+Output ONLY the markdown content of the SKILL.md file.
+"""
 
 
 def generate_skill(
@@ -26,7 +66,7 @@ def generate_skill(
     handshake_context: Optional[Dict[str, Any]] = None,
     output_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Generate a single SKILL.md package from source material."""
+    """Generate a real SKILL.md package. Uses LLM when available."""
     out = Path(output_dir) if output_dir else SKILLS_OUT
     out.mkdir(parents=True, exist_ok=True)
 
@@ -34,18 +74,29 @@ def generate_skill(
     skill_dir = out / slug
     skill_dir.mkdir(exist_ok=True)
 
-    # Provenance
     provenance = {
         "source": source,
         "generated_at": datetime.utcnow().isoformat() + "Z",
         "project": project or "global",
         "handshake": bool(handshake_context),
+        "llm_used": False,
     }
     if handshake_context:
         provenance["handshake_artifacts"] = list(handshake_context.keys())
 
-    # SKILL.md (open agentskills.io style)
-    skill_md = f"""---
+    skill_md = None
+    if HAS_LLM and call_llm and _resolve_provider:
+        provider = _resolve_provider()
+        if provider.get("provider") != "none":
+            prompt = _build_prompt(source, source_text, skill_name, description, handshake_context)
+            skill_md = call_llm(prompt, provider, max_tokens=1200)
+            if skill_md:
+                provenance["llm_used"] = True
+                provenance["provider"] = provider.get("provider")
+
+    if not skill_md:
+        # Structured fallback so the workflow always produces a usable file
+        skill_md = f"""---
 name: {skill_name}
 description: {description}
 ---
@@ -59,15 +110,16 @@ description: {description}
 Derived from: {source}
 
 ## Instructions
-1. Use the extracted concepts and structure from the source.
-2. Prefer concrete examples and constraints present in the source material.
-3. When a video or transcript is available (handshake mode), reference relevant timestamps.
+1. Ground all answers in the provided source material.
+2. Prefer concrete examples and constraints that appear in the source.
+3. When handshake context (videos/transcripts) is supplied, reference relevant sections or timestamps.
+4. Do not invent PHI, proprietary data, or unsupported claims.
 
 ## Evaluation Criteria
-- Safety: no invented PHI or proprietary data
-- Completeness: covers the core concepts of the source
+- Safety: no invented sensitive data
+- Completeness: covers core concepts from the source
 - Executability: clear steps an agent can follow
-- Maintainability: provenance recorded
+- Maintainability: provenance is recorded
 
 ## Provenance
 ```json
@@ -86,7 +138,7 @@ Derived from: {source}
         "path": str(skill_dir.relative_to(ROOT)),
         "provenance": provenance,
         "tags": ["generated", "skill", project or "global"],
-        "similarity_notes": [],
+        "llm_used": provenance["llm_used"],
     }
     (skill_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
@@ -110,10 +162,14 @@ def list_generated_skills(output_dir: Optional[Path] = None) -> List[Dict[str, A
 
 
 if __name__ == "__main__":
-    # Simple CLI demo
     import sys
     if len(sys.argv) < 3:
-        print("Usage: python skill_generation.py <source> <skill_name>")
+        print("Usage: python skill_generation.py <source> <skill_name> [description]")
         sys.exit(1)
-    result = generate_skill(sys.argv[1], "demo text", sys.argv[2], "Demo skill")
+    src = sys.argv[1]
+    name = sys.argv[2]
+    desc = sys.argv[3] if len(sys.argv) > 3 else f"Skill generated from {src}"
+    # Simple local demo text
+    text = f"Source material for {name} from {src}. Key concepts extracted for agent use."
+    result = generate_skill(src, text, name, desc)
     print(json.dumps(result, indent=2))

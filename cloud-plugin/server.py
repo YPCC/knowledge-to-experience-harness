@@ -2,9 +2,13 @@
 """
 Knowledge-to-Experience Cloud Plugin (MCP Server)
 
-Turns any source (GitHub URL, paper URL, document text, or file) into short educational videos.
+Turns any source (GitHub URL, paper URL, document text, or file) into short educational videos
+or reusable agent skills.
+
 By default generates Executive (business overview) and Technical (architecture) videos.
 Video types can be overridden via the instruction/prompt.
+
+Skill generation is available as a parallel or handshake stage via generate_skills.
 
 Optional visual backends (video-shotcraft, open-capture) are discovered via skills and
 recommended when the instruction requests cinematic or interactive treatment.
@@ -53,6 +57,14 @@ except ImportError as e:
     run_evaluation = None
 
 try:
+    from skill_generation import generate_skill, list_generated_skills
+    HAS_SKILL_GEN = True
+except ImportError as e:
+    print(f"Warning: skill_generation not available: {e}")
+    HAS_SKILL_GEN = False
+    generate_skill = list_generated_skills = None
+
+try:
     from fastmcp import FastMCP
 except ImportError:
     print("fastmcp not installed. Install with: pip install fastmcp")
@@ -62,12 +74,10 @@ mcp = FastMCP(
     name="Knowledge-to-Experience Harness",
     instructions=(
         "Generate short educational/demo videos (executive + technical by default) "
-        "from any source: GitHub repository, paper, document, or raw text. "
-        "Provide a source URL or text and an optional instruction describing desired video types. "
-        "Optional visual skills (video-shotcraft for cinematic Remotion promos, open-capture for "
-        "interactive screen/click demos) are available; use relevant_skills or get_skill when the "
-        "instruction requests cinematic, product promo, walkthrough, or click-through treatment. "
-        "See docs/optional-visual-tools.md for installation of the upstream tools."
+        "or reusable agent skills from any source: GitHub repository, paper, document, or raw text. "
+        "Provide a source URL or text and an optional instruction. "
+        "Use generate_videos for video pipeline and generate_skills for parallel or handshake skill generation. "
+        "Optional visual skills (video-shotcraft, open-capture) are available for cinematic or interactive treatment."
     ),
 )
 
@@ -225,6 +235,57 @@ def generate_videos(
         "output_dir": str(out),
         "note": note,
     }
+
+@mcp.tool
+def generate_skills(
+    source: str,
+    skill_name: str,
+    description: Optional[str] = None,
+    project: Optional[str] = None,
+    handshake_context: Optional[str] = None,
+    output_dir: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Generate a reusable agent skill (SKILL.md) from a source.
+
+    Independent mode by default. Pass handshake_context (JSON string of video/transcript info)
+    to run in handshake mode after videos have been generated.
+    Uses the configured LLM when available; falls back to a structured template otherwise.
+    """
+    if not HAS_SKILL_GEN or generate_skill is None:
+        return {"error": "skill_generation module not available"}
+
+    source_text = _fetch_source_text(source)
+    desc = description or f"Skill generated from {source}"
+    handshake = None
+    if handshake_context:
+        try:
+            handshake = json.loads(handshake_context)
+        except Exception:
+            handshake = {"raw": handshake_context}
+
+    out = Path(output_dir) if output_dir else None
+    result = generate_skill(
+        source=source,
+        source_text=source_text,
+        skill_name=skill_name,
+        description=desc,
+        project=project,
+        handshake_context=handshake,
+        output_dir=out,
+    )
+    return {
+        "ok": True,
+        "skill": result,
+        "note": "Skill written to generated/skills/. LLM used when credentials are present.",
+    }
+
+@mcp.tool
+def list_generated_skills_tool(output_dir: Optional[str] = None) -> Dict[str, Any]:
+    """List skills already generated in the catalog."""
+    if not HAS_SKILL_GEN or list_generated_skills is None:
+        return {"error": "skill_generation module not available"}
+    out = Path(output_dir) if output_dir else None
+    return {"skills": list_generated_skills(out)}
 
 @mcp.tool
 def list_default_video_types() -> Dict[str, Any]:
