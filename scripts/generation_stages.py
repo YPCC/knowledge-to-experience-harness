@@ -5,6 +5,9 @@ Multi-speaker voice and visual generation stages for the generator backend.
 Voice generation is pluggable: if a TTS provider is configured it can be swapped in;
 otherwise the stage writes structured multi-speaker turn files.
 Visuals now produce a short progressive multi-slide sequence.
+
+Hybrid semantic tagging (MeSH + SKOS + MedBiquitous) is applied after script generation
+when mesh_tagger is available.
 """
 
 from pathlib import Path
@@ -120,16 +123,31 @@ def assemble_visual(item: dict, voice_meta: dict, out_dir: Path, vid_id: str):
     except Exception:
         return None
 
+def apply_hybrid_tags(text: str) -> dict:
+    """Run mesh_tagger if available; return tags dict or empty on failure."""
+    try:
+        from mesh_tagger import tag_text
+        return tag_text(text or "")
+    except Exception as e:
+        return {"error": str(e), "mesh_concepts": [], "educational": [], "platform_facets": {}, "expanded": {}}
+
 def run_stages(item: dict, source_text: str, out_dir: Path) -> dict:
     vid_id = item.get("id") or item.get("title", "video").lower().replace(" ", "_")[:32]
     script = generate_script(item, source_text)
     (out_dir / f"{vid_id}.script.json").write_text(json.dumps(script, indent=2))
     voice = generate_voice_metadata(script, out_dir, vid_id)
     video = assemble_visual(item, voice, out_dir, vid_id)
+
+    # Hybrid semantic tagging (MeSH + SKOS + MedBiquitous)
+    tag_input = source_text or " ".join(t.get("text", "") for t in script.get("turns", []))
+    hybrid_tags = apply_hybrid_tags(tag_input)
+    (out_dir / f"{vid_id}.tags.json").write_text(json.dumps(hybrid_tags, indent=2))
+
     return {
         "id": vid_id,
         "script": script,
         "voice": voice,
         "video_path": str(video) if video else None,
-        "stages": ["script", "voice", "visual"]
+        "hybrid_tags": hybrid_tags,
+        "stages": ["script", "voice", "visual", "hybrid_tagging"]
     }
