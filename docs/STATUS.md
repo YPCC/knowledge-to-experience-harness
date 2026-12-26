@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-25 (SkillNet integration + catalog docs)
+Last updated: 2026-12-26 (Hybrid MeSH + SKOS tagging stage)
 
 This file tracks what is implemented in the Knowledge-to-Experience Harness versus what is planned or next.
 
@@ -11,6 +11,7 @@ This file tracks what is implemented in the Knowledge-to-Experience Harness vers
 | Source ingestion | Done | GitHub URL, PDF, PPTX, raw text (stubs + generator server) |
 | Video generation stages | Done | Script, multi-speaker voice metadata, progressive multi-slide visual assembly, timestamps |
 | Tagging & metadata | Done | JSON metadata, tags, provenance fields |
+| **Hybrid semantic tagging** | Done | `scripts/mesh_tagger.py` — MeSH concepts (real URIs) + MedBiquitous-style competencies + platform facets + SKOS hierarchical expansion. See [docs/mesh-tagging.md](docs/mesh-tagging.md). |
 | Skills documents | Done | `docs/skills/` (voice, visual-style, tagging) + open-code-review skill |
 | Skill discovery (Phase 2) | Done | `scripts/skills_manager.py` — on-demand loading, keyword relevance |
 | Memory layer (Phase 2) | Done | `scripts/memory_layer.py` — MEMORY.md + preferences |
