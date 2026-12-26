@@ -218,6 +218,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 eval_result = run_evaluation(vid_id, script, timestamps, source_text, OUTPUT_DIR)
 
+                hybrid = stage_result.get("hybrid_tags", {})
                 meta = {
                     "id": vid_id,
                     "title": item.get("title", vid_id),
@@ -228,6 +229,11 @@ class Handler(BaseHTTPRequestHandler):
                     "generated_at": datetime.utcnow().isoformat() + "Z",
                     "status": "ready",
                     "tags": [item.get("type", "overview"), "generated", "harness"],
+                    "hybrid_tags": hybrid,
+                    "mesh_concepts": hybrid.get("mesh_concepts", []),
+                    "educational_competencies": hybrid.get("educational", []),
+                    "platform_facets": hybrid.get("platform_facets", {}),
+                    "expanded": hybrid.get("expanded", {}),
                     "transcript": timestamps,
                     "speakers": voice.get("speakers", []),
                     "evaluation": eval_result,
