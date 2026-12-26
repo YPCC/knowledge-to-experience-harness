@@ -8,6 +8,7 @@ Endpoints:
   GET  /api/status        → environment check
   POST /api/ingest        → file upload or URL → candidate plan
   POST /api/generate      → selected plan items → real metadata + transcripts + (optional) videos
+  POST /api/generate_skills → generate SKILL.md from current source
   GET  /api/videos        → list generated videos
   POST /api/feedback      → store feedback for a video
 
@@ -244,6 +245,37 @@ class Handler(BaseHTTPRequestHandler):
                 results.append(meta)
 
             self._send(200, {"ok": True, "videos": results, "output_dir": str(OUTPUT_DIR)})
+            return
+
+        if path == "/api/generate_skills":
+            try:
+                payload = json.loads(raw.decode() or "{}")
+            except Exception:
+                payload = {}
+            source = payload.get("source") or payload.get("url") or "source"
+            skill_name = payload.get("skill_name") or payload.get("name") or "Generated Skill"
+            description = payload.get("description") or f"Skill generated from {source}"
+            project = payload.get("project")
+            handshake = payload.get("handshake_context")
+            import sys
+            sys.path.insert(0, str(ROOT / "scripts"))
+            try:
+                from skill_generation import generate_skill
+                from skill_similarity import find_similar
+            except ImportError as e:
+                self._send(500, {"error": f"skill modules not available: {e}"})
+                return
+            source_text = payload.get("source_text") or f"Source material from {source}"
+            result = generate_skill(
+                source=source,
+                source_text=source_text,
+                skill_name=skill_name,
+                description=description,
+                project=project,
+                handshake_context=handshake,
+            )
+            related = find_similar(skill_meta=result, top_k=3)
+            self._send(200, {"ok": True, "skill": result, "related": related})
             return
 
         if path == "/api/evaluate":
