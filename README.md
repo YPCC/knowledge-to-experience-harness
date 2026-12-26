@@ -24,8 +24,9 @@ C4 model diagrams for the Knowledge-to-Experience Harness.
 
 See [docs/STATUS.md](docs/STATUS.md) for the full matrix.
 
-**Implemented (as of 2026-12-25)**
+**Implemented (as of 2026-12-26)**
 - Modular pipeline: ingestion → plan → script / voice / visuals → metadata / tags → platform
+- **Hybrid semantic tagging**: `scripts/mesh_tagger.py` — MeSH concepts + MedBiquitous-style competencies + platform facets + SKOS hierarchical expansion. See [docs/mesh-tagging.md](docs/mesh-tagging.md).
 - **Parallel skill generation**: working stage (`scripts/skill_generation.py`) that produces real `SKILL.md` packages (LLM-backed when credentials exist, structured fallback otherwise). Independent or handshake mode. Exposed via MCP `generate_skills`.
 - **SkillNet integration**: `scripts/skillnet_client.py` + MCP tools for public catalog search, local analyze/route, and evaluation. Public search works without an API key.
 - Cloud MCP plugin with skills discovery, memory, Phase 3 agent loop, skill generation, and SkillNet tools
@@ -87,6 +88,15 @@ Outputs appear in `generated/`.
 python3 scripts/skill_generation.py "https://github.com/YPCC/cms-policy-as-code" "CMS Policy Analyzer" "Analyzes CMS policies as code"
 # Output: generated/skills/cms-policy-analyzer/SKILL.md + metadata.json
 ```
+
+### Hybrid semantic tagging (CLI)
+
+```bash
+pip install rdflib   # optional: pip install scispacy && python -m spacy download en_core_sci_sm
+python3 scripts/mesh_tagger.py --text "CMS Policy-as-Code converts NCD/LCD policies into executable rules..." --pretty
+```
+
+See [docs/mesh-tagging.md](docs/mesh-tagging.md).
 
 ### SkillNet (optional)
 
@@ -225,7 +235,8 @@ generated/
 2. **Video Generation** — Scripts (overview, deep-dive, dialogue, short explainer, how-it-works) → multi-speaker voice → visuals + ffmpeg assembly → MP4 + MP3 + timestamped transcript
 3. **Skill Generation (parallel)** — Independent or handshake mode. Produces reusable `SKILL.md` packages with provenance. See [docs/skill-generation.md](docs/skill-generation.md)
 4. **Skill Catalog & Registries** — Local catalog under `generated/skills/`. Optional SkillNet (search/analyze/route) and JFrog Artifactory Skills publish. See [docs/skill-catalog.md](docs/skill-catalog.md)
-5. **Tagging & Metadata** — Manual + AI tags, short description, key timestamps, concept links, JSON metadata. Provenance tracked (source commit/URL, prompts, settings)
+5. **Tagging & Metadata** — Manual + AI tags, short description, key timestamps, concept links, JSON metadata. Provenance tracked (source commit/URL, prompts, settings).  
+   **Hybrid semantic tagging** (`scripts/mesh_tagger.py`): MeSH concepts + MedBiquitous-style competencies + platform facets + SKOS hierarchical expansion. See [docs/mesh-tagging.md](docs/mesh-tagging.md).
 6. **Chat Interface** — Grounded Q&A over transcripts (jump to timestamps, cite source sections). Separate concept-exploration chat that can browse the web
 7. **Consumption Platform** — Professional React (Vite + TypeScript) filterable video browser. Playback + transcript + grounded chat side-by-side
 
@@ -246,6 +257,7 @@ generated/
 | `scripts/skillnet_client.py` | SkillNet integration (search, analyze, route) |
 | `scripts/memory_layer.py` | Phase 2 persistent memory |
 | `scripts/evaluation.py` | Clarity, accuracy, replay fixtures, traces |
+| `scripts/mesh_tagger.py` | MeSH + SKOS + MedBiquitous hybrid tagging |
 | `generator-ui/` | McKinsey-style web UI (served by the backend) |
 | `platform/` | React consumption experience |
 | `cloud-plugin/` | Cloud-ready MCP plugin (videos + skills + SkillNet) |
@@ -253,6 +265,7 @@ generated/
 | `docs/STATUS.md` | Implemented vs next matrix |
 | `docs/skill-generation.md` | Skill generation workflow and invocation |
 | `docs/skill-catalog.md` | Local catalog, SkillNet, and JFrog sync |
+| `docs/mesh-tagging.md` | Hybrid MeSH + SKOS tagging stage |
 | `docs/optional-visual-tools.md` | Installation guide for optional upstream visual tools |
 | `docs/tts-configuration.md` | TTS / voice-over provider configuration |
 | `docs/skills/` | Reusable skill documents (voice, visual-style, tagging) |
