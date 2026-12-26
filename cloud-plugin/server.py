@@ -306,6 +306,17 @@ def list_generated_skills_tool(output_dir: Optional[str] = None) -> Dict[str, An
     out = Path(output_dir) if output_dir else None
     return {"skills": list_generated_skills(out)}
 
+@mcp.tool
+def find_similar_skills(skill_id: str, top_k: int = 5, use_llm: bool = False, output_dir: Optional[str] = None) -> Dict[str, Any]:
+    """Find skills similar to the given skill_id (review-only; never auto-merges)."""
+    try:
+        from skill_similarity import find_similar
+    except ImportError:
+        return {"error": "skill_similarity module not available"}
+    out = Path(output_dir) if output_dir else None
+    related = find_similar(skill_id=skill_id, top_k=top_k, use_llm=use_llm, output_dir=out)
+    return {"ok": True, "skill_id": skill_id, "related": related, "note": "Review proposals only. No automatic merge."}
+
 # ---------- SkillNet integration tools ----------
 
 @mcp.tool
