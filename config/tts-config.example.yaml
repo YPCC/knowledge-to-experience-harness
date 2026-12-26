@@ -36,7 +36,11 @@ providers:
     api_key_env: ELEVENLABS_API_KEY
     voice_id: ""
 
-# Optional future: per-speaker casting for multi-speaker dialogue
-# speakers:
-#   narrator: { provider: gemini-tts, voice: Kore }
-#   expert: { provider: gemini-tts, voice: Charon }
+# Per-speaker casting for multi-speaker dialogue (now supported)
+# Map speaker names (as they appear in script turns) to voices.
+# The harness synthesizes each speaker with its voice and concatenates the segments with ffmpeg.
+speakers:
+  Narrator: { provider: gemini-tts, voice: Kore }
+  A: { provider: gemini-tts, voice: Kore }
+  B: { provider: gemini-tts, voice: Charon }
+  expert: { provider: gemini-tts, voice: Charon }
