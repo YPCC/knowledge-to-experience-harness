@@ -1,7 +1,7 @@
 # Foundry IQ Enterprise Adoption Guide
 for the Knowledge-to-Experience Harness
 
-**Status**: Research synthesis and cost model (December 2026) — refined with MVP volumes and constraints  
+**Status**: Research synthesis and cost model (December 2026) — refined with MVP volumes, constraints, index schema, and MCP outlines  
 **Audience**: Enterprise architects, platform owners, and finance stakeholders for organizations of ~6,000+ employees (e.g., hospital systems, large universities, or multi-site enterprises).  
 **Related repo components**: `cloud-plugin/` (MCP server), `scripts/mesh_tagger.py`, `generated/` artifacts, multi-source ingestion pipeline.
 
@@ -21,7 +21,7 @@ Yes — Azure Foundry IQ (the agentic retrieval layer of Azure AI Search) can be
 
 Query volumes of 2,000 peak queries/hour and ~5,000 queries/day are easily handled. Storage sizing (driven by the 1 TB source and index expansion) is the primary capacity driver, not query throughput.
 
-**Key cost takeaway**: For the MVP, a Dedicated S1 or S2 configuration in Central India is the practical starting point once index size is measured. Steady-state search-layer OpEx is expected in the low-to-mid hundreds of dollars per month for the MVP, rising with 4–5× growth. Initial CapEx is dominated by the one-time indexing of the existing corpus.
+**Key cost takeaway**: For the MVP, a Dedicated S1 or S2 configuration in Central India is the practical starting point once index size is measured. Steady-state search-layer OpEx is expected in the low-to-mid hundreds of dollars per month for the MVP, rising with 4–5× growth. Initial CapEx is dominated by the one-time indexing of the existing corpus. See Section 5.4 for regional price comparison (Central India vs Central US).
 
 ## 2. Feasibility and Fit with the Repository
 
@@ -63,10 +63,7 @@ This lets Foundry agents (or other MCP clients) trigger video or skill generatio
 ### 3.3 Indexed Knowledge Source (Searchable Transcripts, Skills & Taxonomy)
 
 1. Sync the `generated/` folder (or a production equivalent) to Azure Blob Storage in Central India (or push directly into an Existing Search Index).
-2. Define an index schema that promotes the structured fields produced by `scripts/mesh_tagger.py`:
-   - MeSH concepts, competencies, platform facets → `Collection(Edm.String)` fields with `filterable: true`, `facetable: true`, `retrievable: true`.
-   - Hierarchical SKOS expansions can be stored as multi-value fields or as a separate hierarchical facet.
-   - Timestamp arrays and video metadata become filterable or used for deep-link citations.
+2. Define an index schema that promotes the structured fields produced by `scripts/mesh_tagger.py` (see Section 9 for a complete sample schema).
 3. Ensure index projections copy parent-document taxonomy tags onto every chunk (critical for hybrid/vector retrieval).
 4. Create an Indexed (Blob or Existing Index) knowledge source and attach it to the Knowledge Base.
 5. Configure `queryHints` on the Knowledge Base so the query planner can boost or filter on the taxonomy fields when users mention departments, competencies, or topics.
@@ -78,7 +75,7 @@ A single Knowledge Base can combine:
 | Data Source | Recommended Knowledge Source Type | Notes |
 |-------------|-----------------------------------|-------|
 | SharePoint Online | **Indexed SharePoint** | No Copilot licenses available. Requires Entra App Registration with admin consent. Permissions sync on a schedule (not live). Supports custom field mappings for taxonomy columns. |
-| LMS (Paradiso Solutions + Degreed) | Remote MCP wrapper (preferred) or selective Indexed | Both platforms expose REST APIs. Wrap key endpoints (content catalog, pathways, completions, skills) in a lightweight MCP server for live retrieval. Selective indexing of high-value content catalogs is an alternative. Paradiso has strong Microsoft 365 / Entra ID integrations. |
+| LMS (Paradiso Solutions + Degreed) | Remote MCP wrapper (preferred) or selective Indexed | Both platforms expose REST APIs. See Section 10 for a minimal MCP wrapper outline. Selective indexing of high-value content catalogs is an alternative. Paradiso has strong Microsoft 365 / Entra ID integrations. |
 | GitHub repositories (internal & external) | Indexed (via custom pipeline or Blob) or Remote MCP | Small volume (1–2 GB). The harness already ingests GitHub; output can be pushed to Blob/index. |
 | Internal application APIs | Remote MCP Server | Wrap the API surface in an MCP-compatible endpoint (Container Apps or Functions) and register as `mcpServer`. |
 | Harness-generated videos, skills, transcripts | Indexed (Blob or Existing Index) | Primary structured knowledge layer. |
@@ -114,7 +111,7 @@ Give each knowledge source a clear, specific description. The Knowledge Base que
 
 ### 5.1 Pricing Models (Foundry IQ / Azure AI Search)
 
-Two models exist (list prices approximate; always verify with the Azure pricing calculator for **Central India**):
+Two models exist (list prices approximate; always verify with the Azure pricing calculator):
 
 **Dedicated** (fixed hourly rate per Search Unit = replicas × partitions):
 - Basic: ~$0.101/hour (~$74/month) per SU, ~15 GB/partition.
@@ -164,6 +161,33 @@ Because of the ~1 TB source volume (and index expansion), start with capacity pl
 - **Continuous**: Only new or changed documents. After the first 3–6 months, monthly indexing volume is typically a small fraction of the initial corpus. Foundry IQ indexers support change tracking on SharePoint, SQL, and Blob.
 - Recommendation: Run a pilot on a subset (one SharePoint site + sample LMS content + existing harness outputs) to measure actual index size, indexing duration, and cost before full rollout.
 
+### 5.4 Regional Pricing Comparison (Central India vs Central US)
+
+Dedicated tier list prices are typically similar across regions, with Central India often within a few percent of US East/Central rates. Serverless rates show more variation. Always confirm in the Azure pricing calculator for the exact region and date.
+
+**Approximate Dedicated tier monthly cost per Search Unit (730 hours, list price):**
+
+| Tier | Central US (approx) | Central India (approx) | Notes |
+|------|---------------------|------------------------|-------|
+| Basic | ~$74 | ~$74–$80 | Often comparable; verify. |
+| S1 | ~$245 | ~$245–$260 | Primary recommendation for MVP. |
+| S2 | ~$981 | ~$981–$1,050 | For larger index sizes. |
+| S3 | ~$1,962 | ~$1,962–$2,100 | High storage / density. |
+
+**Serverless (consumption):**
+
+| Meter | Central US | East US | Central India (typical) |
+|-------|------------|---------|-------------------------|
+| Compute (CU/hour) | ~$0.271 | ~$0.24 | Often closer to Central US or slightly higher |
+| Storage (GB/month) | ~$0.246 | ~$0.20 | Similar pattern |
+
+**Premium features** (semantic ranker, agentic retrieval tokens) are generally consistent globally; free monthly allowances apply in all regions.
+
+**Practical guidance**:
+- For data residency, stay in Central India even if list prices are 5–10% higher than the cheapest US region.
+- Use the pricing calculator with Central India selected and your measured index size + expected query volume for a precise quote.
+- Serverless can be cheaper for highly variable or low-utilization pilots, but Dedicated is preferred for production with an SLA.
+
 ## 6. Security, Permissions, and Governance
 
 - Indexed SharePoint synchronizes ACLs on a schedule and can respect Microsoft Purview sensitivity labels (where configured).
@@ -177,8 +201,8 @@ Because of the ~1 TB source volume (and index expansion), start with capacity pl
 Most clarifying questions from the initial version are now answered. Immediate actions:
 
 1. Provision a non-production Foundry IQ service in **Central India** and deploy the `cloud-plugin` to Azure Container Apps. Register it as a test MCP Server knowledge source.
-2. Index a small set of existing harness outputs (`generated/*.metadata.json` + transcripts) plus a sample of SharePoint and LMS content to measure actual index size.
-3. Design the SharePoint indexer (Entra App Registration + field mappings) and a lightweight MCP wrapper for Paradiso / Degreed key APIs.
+2. Index a small set of existing harness outputs (`generated/*.metadata.json` + transcripts) plus a sample of SharePoint and LMS content to measure actual index size. Use the sample schema in Section 9.
+3. Design the SharePoint indexer (Entra App Registration + field mappings) and implement a lightweight MCP wrapper for Paradiso / Degreed key APIs (see Section 10).
 4. Run the Azure pricing calculator for Central India with the measured index size and expected query mix.
 5. Pilot with one domain (a single learning path or policy set) before broader indexing.
 
@@ -194,6 +218,157 @@ Most clarifying questions from the initial version are now answered. Immediate a
 - Degreed: https://degreed.com/
 - Repository: https://github.com/YPCC/knowledge-to-experience-harness (cloud-plugin/, scripts/mesh_tagger.py, docs/mesh-tagging.md)
 
+## 9. Sample Azure AI Search Index Schema for mesh_tagger Outputs
+
+`scripts/mesh_tagger.py` produces a nested JSON structure. For Azure AI Search, flatten the high-value fields into filterable / facetable string collections so they can be used in `queryHints`, OData filters, and facets. Parent-document tags must be projected onto every chunk.
+
+### Recommended fields (add to your index definition)
+
+```json
+{
+  "name": "k2e-content-index",
+  "fields": [
+    { "name": "id", "type": "Edm.String", "key": true, "filterable": false },
+    { "name": "content", "type": "Edm.String", "searchable": true, "analyzer": "en.microsoft" },
+    { "name": "title", "type": "Edm.String", "searchable": true, "filterable": true, "sortable": true },
+    { "name": "source_url", "type": "Edm.String", "filterable": true, "retrievable": true },
+    { "name": "video_id", "type": "Edm.String", "filterable": true, "facetable": true },
+    { "name": "chunk_id", "type": "Edm.String", "filterable": true },
+
+    { "name": "mesh_uris", "type": "Collection(Edm.String)", "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "mesh_labels", "type": "Collection(Edm.String)", "searchable": true, "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "mesh_expanded_uris", "type": "Collection(Edm.String)", "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "mesh_expanded_labels", "type": "Collection(Edm.String)", "searchable": true, "filterable": true, "facetable": true, "retrievable": true },
+
+    { "name": "edu_uris", "type": "Collection(Edm.String)", "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "edu_labels", "type": "Collection(Edm.String)", "searchable": true, "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "edu_expanded_uris", "type": "Collection(Edm.String)", "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "edu_expanded_labels", "type": "Collection(Edm.String)", "searchable": true, "filterable": true, "facetable": true, "retrievable": true },
+
+    { "name": "audience", "type": "Collection(Edm.String)", "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "level", "type": "Collection(Edm.String)", "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "content_type", "type": "Edm.String", "filterable": true, "facetable": true, "retrievable": true },
+    { "name": "content_source", "type": "Edm.String", "filterable": true, "facetable": true, "retrievable": true },
+
+    { "name": "entities", "type": "Collection(Edm.String)", "searchable": true, "filterable": true, "retrievable": true },
+    { "name": "tagged_at", "type": "Edm.DateTimeOffset", "filterable": true, "sortable": true },
+
+    { "name": "content_vector", "type": "Collection(Edm.Single)", "searchable": true, "dimensions": 1536, "vectorSearchProfile": "default" }
+  ],
+  "vectorSearch": {
+    "algorithms": [{ "name": "hnsw", "kind": "hnsw" }],
+    "profiles": [{ "name": "default", "algorithm": "hnsw" }]
+  },
+  "semantic": {
+    "configurations": [
+      {
+        "name": "default",
+        "prioritizedFields": {
+          "titleField": { "fieldName": "title" },
+          "prioritizedContentFields": [{ "fieldName": "content" }],
+          "prioritizedKeywordsFields": [
+            { "fieldName": "mesh_labels" },
+            { "fieldName": "edu_labels" },
+            { "fieldName": "mesh_expanded_labels" },
+            { "fieldName": "edu_expanded_labels" }
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+### Mapping from mesh_tagger JSON to index fields
+
+| mesh_tagger path | Index field | Notes |
+|------------------|-------------|-------|
+| `mesh_concepts[].uri` | `mesh_uris` | Exact URI filter |
+| `mesh_concepts[].pref_label` | `mesh_labels` | Searchable + facetable |
+| `expanded.mesh[].uri` | `mesh_expanded_uris` | Broader parents for hierarchical recall |
+| `expanded.mesh[].pref_label` | `mesh_expanded_labels` | |
+| `educational[].uri` | `edu_uris` | |
+| `educational[].pref_label` | `edu_labels` | |
+| `expanded.educational[].uri` | `edu_expanded_uris` | |
+| `expanded.educational[].pref_label` | `edu_expanded_labels` | |
+| `platform_facets.audience` | `audience` | Technical / Business |
+| `platform_facets.level` | `level` | Overview / Deep-dive |
+| `platform_facets.content_type` | `content_type` | |
+| `platform_facets.content_source` | `content_source` | |
+| `entities_detected` | `entities` | |
+| `timestamp` | `tagged_at` | |
+
+**Index projection note**: When using a skillset + index projections, map these fields from the parent document onto every child chunk so hybrid and vector queries can filter on taxonomy.
+
+## 10. Minimal MCP Wrapper Outline for Paradiso and Degreed
+
+Both platforms expose REST APIs. A lightweight MCP server (deployed to Azure Container Apps) can expose a small set of read-only tools that Foundry IQ can call at query time.
+
+### Suggested tools
+
+| Tool | Purpose | Typical backend |
+|------|---------|-----------------|
+| `search_content` | Search courses, pathways, articles by keyword | Paradiso / Degreed content search endpoints |
+| `get_pathway` | Retrieve a learning pathway and its steps | Pathway detail endpoints |
+| `get_user_skills` | Return skills associated with a user or content item | Skills / competency endpoints |
+| `list_completions` | Recent completions for a user or group | Completion / transcript endpoints |
+
+### Minimal Python (FastMCP-style) sketch
+
+```python
+# lms_mcp_server.py — deploy to Container Apps, register as mcpServer knowledge source
+from fastmcp import FastMCP
+import httpx
+import os
+
+mcp = FastMCP("LMS Knowledge")
+
+PARADISO_BASE = os.environ.get("PARADISO_BASE_URL")
+PARADISO_KEY = os.environ.get("PARADISO_API_KEY")
+DEGREED_BASE = os.environ.get("DEGREED_BASE_URL")
+DEGREED_TOKEN = os.environ.get("DEGREED_TOKEN")  # OAuth client-credentials
+
+@mcp.tool()
+async def search_content(query: str, source: str = "both", limit: int = 10) -> list:
+    """Search learning content across Paradiso and/or Degreed."""
+    results = []
+    async with httpx.AsyncClient() as client:
+        if source in ("paradiso", "both") and PARADISO_BASE:
+            r = await client.get(
+                f"{PARADISO_BASE}/api/content/search",
+                params={"q": query, "limit": limit},
+                headers={"Authorization": f"Bearer {PARADISO_KEY}"}
+            )
+            results.extend(r.json().get("items", []))
+        if source in ("degreed", "both") and DEGREED_BASE:
+            r = await client.get(
+                f"{DEGREED_BASE}/api/v2/content",
+                params={"filter[search]": query, "limit": limit},
+                headers={"Authorization": f"Bearer {DEGREED_TOKEN}"}
+            )
+            results.extend(r.json().get("data", []))
+    return results[:limit]
+
+@mcp.tool()
+async def get_pathway(pathway_id: str, source: str = "paradiso") -> dict:
+    """Get pathway details and steps."""
+    # Similar pattern — call the respective pathway endpoint
+    ...
+
+if __name__ == "__main__":
+    mcp.run(transport="sse", port=8000)
+```
+
+### Deployment notes
+
+- Store API keys / OAuth credentials in Azure Key Vault; inject as environment variables or use managed identity where the LMS supports it.
+- Restrict the MCP knowledge source to the four tools above.
+- Set a reasonable `maxRuntimeInSeconds` on the Knowledge Base retrieve calls because live API calls add latency.
+- Prefer read-only tools. Do not expose write or user-administration endpoints.
+- For Paradiso, leverage existing Entra ID / SAML SSO patterns if available; for Degreed, use the OAuth 2.0 client-credentials flow documented at https://developer.degreed.com.
+
+This wrapper can be registered alongside the existing `cloud-plugin` MCP server as a second `mcpServer` knowledge source.
+
 ---
 
-*This document is a research synthesis based on public Microsoft documentation and pricing information as of December 2026. Always validate current rates, limits, and preview status in the Azure portal and official docs before production planning. Prices for Central India should be confirmed in the pricing calculator.*
+*This document is a research synthesis based on public Microsoft documentation and pricing information as of December 2026. Always validate current rates, limits, and preview status in the Azure portal and official docs before production planning. Prices for Central India and Central US should be confirmed in the pricing calculator.*
